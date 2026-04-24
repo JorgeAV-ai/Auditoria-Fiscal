@@ -32,6 +32,23 @@ Asegúrate de tener Python instalado. Las librerías requeridas son pandas, nump
 
 Bash
 pip install -r requirements.txt
+
+## Generación de datos estáticos para el frontend
+
+El frontend no usa backend. Los cálculos se generan previamente desde Python y se publican como JSON estático:
+
+```bash
+python scripts/generate_static_data.py --output frontend/public/data --salary-min 0 --salary-max 100000
+```
+
+Los ficheros generados incluyen:
+
+- `manifest.json`: años disponibles, rango salarial y rutas.
+- `summary.json`: resumen ligero para la carga inicial.
+- `years/YYYY.json`: datos exactos por año con salarios implícitos por índice.
+- `charts/*.json`: datasets agregados para gráficos.
+- `control/*.json`: tablas normativas para auditoría y metodología.
+
 Ejecuta el script:
 
 Bash
