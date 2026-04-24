@@ -197,13 +197,45 @@ main > header p {
   margin-top: 30px;
 }
 
+.folder-tabs__scroll {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: rgba(212, 172, 94, 0.72) rgba(255, 250, 240, 0.1);
+}
+
+.folder-tabs__scroll::before,
+.folder-tabs__scroll::after {
+  position: sticky;
+  z-index: 3;
+  display: none;
+  width: 28px;
+  flex: 0 0 28px;
+  content: "";
+  pointer-events: none;
+}
+
+.folder-tabs__scroll::before {
+  left: 0;
+  margin-right: -28px;
+  background: linear-gradient(90deg, rgba(7, 12, 8, 0.94), rgba(7, 12, 8, 0));
+}
+
+.folder-tabs__scroll::after {
+  right: 0;
+  margin-left: -28px;
+  background: linear-gradient(270deg, rgba(7, 12, 8, 0.94), rgba(7, 12, 8, 0));
+}
+
 .folder-tabs [role="tablist"] {
   display: flex;
   align-items: flex-end;
-  gap: 5px;
-  overflow-x: auto;
-  padding: 0 10px;
-  scrollbar-color: rgba(212, 172, 94, 0.7) rgba(244, 238, 223, 0.08);
+  flex: 0 0 auto;
+  gap: 6px;
+  min-width: max-content;
+  padding: 0 2px;
+  scroll-snap-type: x proximity;
 }
 
 .folder-tab {
@@ -1031,9 +1063,20 @@ main > header p {
     padding-inline: 2px;
   }
 
+  .folder-tabs__scroll {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+
+  .folder-tabs__scroll::before,
+  .folder-tabs__scroll::after {
+    display: block;
+  }
+
   .folder-tab {
     min-height: 54px;
     padding: 12px 14px;
+    scroll-snap-align: start;
   }
 
   .tab-panel {

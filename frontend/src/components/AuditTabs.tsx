@@ -77,33 +77,35 @@ export function AuditTabs({ tabs }: AuditTabsProps) {
 
   return (
     <section aria-label="Expediente fiscal" className="folder-tabs">
-      <div role="tablist" aria-label="Secciones del expediente fiscal">
-        {tabs.map((tab, index) => {
-          const selected = tab.id === activeTab.id;
-          const panelId = `${tab.id}-panel`;
-          const tabId = `${tab.id}-tab`;
+      <div className="folder-tabs__scroll" aria-label="Desplazamiento de secciones del expediente">
+        <div role="tablist" aria-label="Secciones del expediente fiscal">
+          {tabs.map((tab, index) => {
+            const selected = tab.id === activeTab.id;
+            const panelId = `${tab.id}-panel`;
+            const tabId = `${tab.id}-tab`;
 
-          return (
-            <button
-              aria-controls={panelId}
-              aria-selected={selected}
-              className="folder-tab"
-              id={tabId}
-              key={tab.id}
-              onClick={() => activateTab(tab)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-              ref={(element) => {
-                tabRefs.current[tab.id] = element;
-              }}
-              role="tab"
-              tabIndex={selected ? 0 : -1}
-              type="button"
-            >
-              <span>{tab.label}</span>
-              <TabLoadState status={statuses[tab.id]} />
-            </button>
-          );
-        })}
+            return (
+              <button
+                aria-controls={panelId}
+                aria-selected={selected}
+                className="folder-tab"
+                id={tabId}
+                key={tab.id}
+                onClick={() => activateTab(tab)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                ref={(element) => {
+                  tabRefs.current[tab.id] = element;
+                }}
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                type="button"
+              >
+                <span>{tab.label}</span>
+                <TabLoadState status={statuses[tab.id]} />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div

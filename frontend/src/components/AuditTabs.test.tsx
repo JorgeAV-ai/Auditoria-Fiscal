@@ -56,6 +56,13 @@ function DataBackedPanel({ readData }: { readData: () => Promise<string> }) {
 }
 
 describe("AuditTabs", () => {
+  it("wraps the top-level tablist in a scroll affordance container", () => {
+    render(<AuditTabs tabs={tabs} />);
+
+    expect(screen.getByLabelText("Desplazamiento de secciones del expediente")).toHaveClass("folder-tabs__scroll");
+    expect(screen.getByRole("tablist", { name: "Secciones del expediente fiscal" })).toBeInTheDocument();
+  });
+
   it("shows visible load states from unloaded to loading to loaded", async () => {
     let resolvePreload: () => void;
     const preload = vi.fn(
