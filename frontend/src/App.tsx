@@ -1,11 +1,12 @@
 import { AppShell } from "./components/AppShell";
 import { AuditTabs, type AuditTab } from "./components/AuditTabs";
+import { SalaryAuditPanel } from "./components/SalaryAuditPanel";
 
 const tabs: AuditTab[] = [
   {
     id: "auditoria",
     label: "Auditoría",
-    content: <p>Resumen provisional de la auditoría fiscal y sus principales señales.</p>,
+    content: <SalaryAuditPanel />,
   },
   {
     id: "evolucion",

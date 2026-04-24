@@ -1,0 +1,94 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearDataCacheForTests } from "../lib/dataClient";
+import type { Manifest, YearData } from "../lib/types";
+import { SalaryAuditPanel } from "./SalaryAuditPanel";
+
+const manifest: Manifest = {
+  schema: "auditoria-fiscal-manifest-v1",
+  version: "1",
+  generatedAt: "2026-04-24T00:00:00Z",
+  years: [2026],
+  salaryRange: { min: 0, max: 10, step: 1 },
+  files: {
+    summary: "summary.json",
+    years: { "2026": "years/2026.json" },
+    charts: {},
+    control: {},
+  },
+};
+
+const row = (lastValue: number) => Array.from({ length: 11 }, (_, index) => (index === 10 ? lastValue : 0));
+
+const yearData: YearData = {
+  schema: "auditoria-fiscal-year-v1",
+  year: 2026,
+  salaryMin: 0,
+  salaryMax: 10,
+  scale: 100,
+  currency: "EUR",
+  fields: {
+    cotizacionEmpresa: row(31),
+    costeLaboral: row(1031),
+    cotizacionTrabajador: row(60),
+    cotizacionEmpresaBase: row(30),
+    cotizacionTrabajadorBase: row(60),
+    meiEmpresa: row(1),
+    meiTrabajador: row(0),
+    solidaridadEmpresa: row(0),
+    solidaridadTrabajador: row(0),
+    rendimientoPrevio: row(940),
+    reduccionTrabajo: row(730200),
+    baseImponible: row(0),
+    cuotaIntegra: row(0),
+    cuotaMinimoPersonal: row(105450),
+    cuotaTeorica: row(0),
+    deduccionSmi: row(59089),
+    cuotaTrasSmi: row(0),
+    limiteRetencion43: row(0),
+    irpfFinal: row(0),
+    salarioNeto: row(940),
+  },
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  clearDataCacheForTests();
+});
+
+describe("SalaryAuditPanel", () => {
+  it("loads exact year data and audits a salary", async () => {
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const requestUrl = String(url);
+
+      if (requestUrl.endsWith("/data/manifest.json")) {
+        return new Response(JSON.stringify(manifest));
+      }
+
+      if (requestUrl.endsWith("/data/years/2026.json")) {
+        return new Response(JSON.stringify(yearData));
+      }
+
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Año fiscal")).toBeInTheDocument();
+      expect(screen.getByLabelText("Salario bruto anual")).toBeInTheDocument();
+    });
+
+    const salaryInput = screen.getByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+    expect(screen.getByText("9,40 €")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/data/years/2026.json"));
+  });
+});
