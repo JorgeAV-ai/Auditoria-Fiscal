@@ -7,6 +7,10 @@ import { loadChartData, loadControlData, loadManifest } from "./lib/dataClient";
 
 const EvolutionTab = lazy(() => import("./tabs/EvolutionTab"));
 const DataTab = lazy(() => import("./tabs/DataTab"));
+const loadMethodologyModule = () => import("./tabs/MethodologyTab");
+const loadSourcesModule = () => import("./tabs/SourcesTab");
+const MethodologyTab = lazy(() => loadMethodologyModule().then((module) => ({ default: module.MethodologyTab })));
+const SourcesTab = lazy(() => loadSourcesModule().then((module) => ({ default: module.SourcesTab })));
 
 type RowsPayload = {
   rows: unknown[];
@@ -66,12 +70,22 @@ const tabs: AuditTab[] = [
   {
     id: "metodologia",
     label: "Metodología",
-    content: <p>Criterios de cálculo y supuestos metodológicos pendientes de detalle.</p>,
+    preload: () => loadMethodologyModule().then(() => undefined),
+    content: (
+      <LazyPanel>
+        <MethodologyTab />
+      </LazyPanel>
+    ),
   },
   {
     id: "fuentes",
     label: "Fuentes",
-    content: <p>Listado de fuentes oficiales y referencias documentales pendiente de carga.</p>,
+    preload: () => loadSourcesModule().then(() => undefined),
+    content: (
+      <LazyPanel>
+        <SourcesTab />
+      </LazyPanel>
+    ),
   },
 ];
 
