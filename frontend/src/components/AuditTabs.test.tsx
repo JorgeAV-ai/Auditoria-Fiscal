@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AuditTabs } from "./AuditTabs";
+
+const styles = readFileSync("src/styles.css", "utf8");
 
 const tabs = [
   {
@@ -59,8 +62,19 @@ describe("AuditTabs", () => {
   it("wraps the top-level tablist in a scroll affordance container", () => {
     render(<AuditTabs tabs={tabs} />);
 
-    expect(screen.getByLabelText("Desplazamiento de secciones del expediente")).toHaveClass("folder-tabs__scroll");
-    expect(screen.getByRole("tablist", { name: "Secciones del expediente fiscal" })).toBeInTheDocument();
+    const scrollContainer = screen.getByLabelText("Desplazamiento de secciones del expediente");
+    const tablist = screen.getByRole("tablist", { name: "Secciones del expediente fiscal" });
+
+    expect(scrollContainer).toHaveClass("folder-tabs__scroll");
+    expect(scrollContainer).toContainElement(tablist);
+  });
+
+  it("applies folder tab scroll snapping to the scroll container", () => {
+    const scrollRule = styles.match(/\.folder-tabs__scroll\s*{[^}]*}/)?.[0] ?? "";
+    const tablistRule = styles.match(/\.folder-tabs \[role="tablist"\]\s*{[^}]*}/)?.[0] ?? "";
+
+    expect(scrollRule).toContain("scroll-snap-type: x proximity;");
+    expect(tablistRule).not.toContain("scroll-snap-type");
   });
 
   it("shows visible load states from unloaded to loading to loaded", async () => {

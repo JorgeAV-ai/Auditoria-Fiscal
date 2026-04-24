@@ -202,6 +202,7 @@ main > header p {
   display: flex;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   scrollbar-color: rgba(212, 172, 94, 0.72) rgba(255, 250, 240, 0.1);
 }
 
@@ -235,7 +236,6 @@ main > header p {
   gap: 6px;
   min-width: max-content;
   padding: 0 2px;
-  scroll-snap-type: x proximity;
 }
 
 .folder-tab {
