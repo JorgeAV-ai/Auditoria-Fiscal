@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingBlock } from "../components/LoadingBlock";
 import { loadControlData, loadManifest } from "../lib/dataClient";
 import { ControlGeneralTable } from "./ControlGeneralTable";
+import { DataSubTabs, type DataSubTab } from "./DataSubTabs";
 import { IrpfBracketChart } from "./IrpfBracketChart";
+import { NormativeFindings } from "./NormativeFindings";
 import type { ControlRow, IrpfRow } from "./dataTabModel";
 
 type LoadStatus = "loading" | "success" | "error";
@@ -71,6 +73,37 @@ export default function DataTab() {
   }, [loadRows]);
 
   const irpfColumns = useMemo(() => Object.keys(irpfRows[0] ?? {}), [irpfRows]);
+  const dataSubTabs = useMemo<DataSubTab[]>(
+    () => [
+      {
+        id: "summary",
+        label: "Resumen",
+        content: <NormativeFindings rows={generalRows} />,
+      },
+      {
+        id: "control-general",
+        label: "Control general",
+        content: (
+          <section className="dataset-section" aria-labelledby="control-general-heading">
+            <h3 id="control-general-heading">Control general</h3>
+            <ControlGeneralTable rows={generalRows} />
+          </section>
+        ),
+      },
+      {
+        id: "irpf-brackets",
+        label: "Tramos IRPF",
+        content: (
+          <section className="dataset-section dataset-section--irpf" aria-labelledby="irpf-tramos-heading">
+            <h3 id="irpf-tramos-heading">Tramos IRPF</h3>
+            <IrpfBracketChart rows={irpfRows} />
+            <ControlTable ariaLabel="Tramos IRPF" columns={irpfColumns} rows={irpfRows} />
+          </section>
+        ),
+      },
+    ],
+    [generalRows, irpfColumns, irpfRows],
+  );
 
   const retryLoad = () => loadRows();
 
@@ -91,18 +124,7 @@ export default function DataTab() {
       </header>
 
       {generalRows.length || irpfRows.length ? (
-        <>
-          <section className="dataset-section" aria-labelledby="control-general-heading">
-            <h3 id="control-general-heading">Control general</h3>
-            <ControlGeneralTable rows={generalRows} />
-          </section>
-
-          <section className="dataset-section" aria-labelledby="irpf-tramos-heading">
-            <h3 id="irpf-tramos-heading">Tramos IRPF</h3>
-            <IrpfBracketChart rows={irpfRows} />
-            <ControlTable ariaLabel="Tramos IRPF" columns={irpfColumns} rows={irpfRows} />
-          </section>
-        </>
+        <DataSubTabs tabs={dataSubTabs} />
       ) : (
         <p role="status">No hay datos normativos publicados.</p>
       )}
