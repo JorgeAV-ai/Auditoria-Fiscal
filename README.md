@@ -63,6 +63,20 @@ npm run preview
 
 La app consume los JSON generados en `frontend/public/data`. Las pestañas cargan datos bajo demanda para evitar descargar todos los años y gráficos en la carga inicial.
 
+### Despliegue en GitHub Pages
+
+La publicación automática está definida en `.github/workflows/deploy.yml`. En GitHub, activa Pages con la fuente **GitHub Actions**.
+
+Para probar localmente el mismo `base` que usará el project page `https://jorgeav-ai.github.io/Auditoria-Fiscal/`:
+
+```bash
+cd frontend
+npm run build:pages
+npm run preview:pages
+```
+
+El build de Pages usa `GITHUB_PAGES=true` para publicar assets y JSON bajo `/Auditoria-Fiscal/`.
+
 Ejecuta el script:
 
 Bash

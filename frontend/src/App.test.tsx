@@ -8,6 +8,22 @@ vi.mock("./components/SalaryAuditPanel", () => ({
   SalaryAuditPanel: () => <section>Panel de auditoría salarial</section>,
 }));
 
+vi.mock("./tabs/EvolutionTab", () => ({
+  default: () => (
+    <section>
+      <h2>Evolución e inflación real</h2>
+    </section>
+  ),
+}));
+
+vi.mock("./tabs/DataTab", () => ({
+  default: () => (
+    <section>
+      <h2>Datos normativos</h2>
+    </section>
+  ),
+}));
+
 vi.mock("recharts", () => ({
   Bar: () => null,
   BarChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
