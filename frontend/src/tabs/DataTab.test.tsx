@@ -29,12 +29,22 @@ describe("DataTab", () => {
         summary: "summary.json",
         years: {},
         charts: {},
-        control: { general: "control/general.json" },
+        control: { general: "control/general.json", irpfTramos: "control/irpf-tramos.json" },
       },
     });
-    mockedLoadControlData
-      .mockRejectedValueOnce(new Error("Control no disponible"))
-      .mockResolvedValueOnce({ rows: [{ Año: 2026, "SS Empleado %": 6.48 }] });
+    let firstGeneralRequest = true;
+    mockedLoadControlData.mockImplementation(async (path) => {
+      if (path === "control/general.json" && firstGeneralRequest) {
+        firstGeneralRequest = false;
+        throw new Error("Control no disponible");
+      }
+
+      if (path === "control/general.json") {
+        return { rows: [{ Año: 2026, "SS Empleado %": 6.48 }] };
+      }
+
+      return { rows: [] };
+    });
 
     render(<DataTab />);
 
@@ -45,7 +55,47 @@ describe("DataTab", () => {
     expect(await screen.findByRole("heading", { name: /datos normativos/i })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "2026" })).toBeInTheDocument();
     await waitFor(() => {
-      expect(mockedLoadControlData).toHaveBeenCalledTimes(2);
+      expect(mockedLoadControlData).toHaveBeenCalledWith("control/general.json");
+      expect(mockedLoadControlData).toHaveBeenCalledWith("control/irpf-tramos.json");
     });
+  });
+
+  it("loads and renders general controls and IRPF bracket rows", async () => {
+    mockedLoadManifest.mockResolvedValue({
+      schema: "auditoria-fiscal-manifest-v1",
+      version: "1",
+      generatedAt: "2026-04-24T00:00:00Z",
+      years: [2026],
+      salaryRange: { min: 0, max: 100000, step: 1 },
+      files: {
+        summary: "summary.json",
+        years: {},
+        charts: {},
+        control: { general: "control/general.json", irpfTramos: "control/irpf-tramos.json" },
+      },
+    });
+    mockedLoadControlData.mockImplementation(async (path) => {
+      if (path === "control/general.json") {
+        return { rows: [{ Año: 2026, "Base Máx. Anual": 58728, "SS Empleado %": 6.48 }] };
+      }
+
+      return { rows: [{ Año: 2026, "Nº Tramo": 2, "Hasta Base": 35200, "Tipo %": 30 }] };
+    });
+
+    render(<DataTab />);
+
+    expect(await screen.findByRole("heading", { name: /control general/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /tramos irpf/i })).toBeInTheDocument();
+
+    const controlTable = screen.getByRole("table", { name: /control general/i });
+    expect(screen.getByRole("columnheader", { name: "Base Máx. Anual" })).toBeInTheDocument();
+    expect(controlTable).toHaveTextContent("58.728");
+
+    const irpfTable = screen.getByRole("table", { name: /tramos irpf/i });
+    expect(irpfTable).toHaveTextContent("35.200");
+    expect(irpfTable).toHaveTextContent("30");
+
+    expect(mockedLoadControlData).toHaveBeenCalledWith("control/general.json");
+    expect(mockedLoadControlData).toHaveBeenCalledWith("control/irpf-tramos.json");
   });
 });

@@ -61,6 +61,11 @@ export function SalaryAuditPanel() {
       return null;
     }
 
+    if (salaryInput.trim() === "") {
+      setValidationError("Introduce un salario anual en euros enteros.");
+      return null;
+    }
+
     const salary = parseSalary(salaryInput);
 
     if (!Number.isInteger(salary)) {
@@ -201,8 +206,45 @@ export function SalaryAuditPanel() {
         <>
           <AuditResultCard row={result} />
           <BreakdownCards row={result} />
+          <DatasetTraceability manifest={manifest} selectedYear={selectedYear} />
         </>
       ) : null}
+    </section>
+  );
+}
+
+function DatasetTraceability({
+  manifest,
+  selectedYear,
+}: {
+  manifest: Manifest;
+  selectedYear: number;
+}) {
+  const yearPath = manifest.files.years[String(selectedYear)] ?? "No publicado";
+  const version = manifest.version.trim();
+
+  return (
+    <section className="dataset-provenance" aria-labelledby="dataset-provenance-heading">
+      <h3 id="dataset-provenance-heading">Trazabilidad del dataset</h3>
+      {!version ? <p role="alert">Falta la versión del dataset.</p> : null}
+      <dl>
+        <div>
+          <dt>Versión dataset</dt>
+          <dd>{version || "Sin versión"}</dd>
+        </div>
+        <div>
+          <dt>Generado</dt>
+          <dd>{manifest.generatedAt}</dd>
+        </div>
+        <div>
+          <dt>Año fiscal seleccionado</dt>
+          <dd>{selectedYear}</dd>
+        </div>
+        <div>
+          <dt>Ruta dataset anual</dt>
+          <dd>{yearPath}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

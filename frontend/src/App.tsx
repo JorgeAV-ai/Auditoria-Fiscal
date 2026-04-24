@@ -33,12 +33,19 @@ function LazyPanel({ children }: { children: ReactNode }) {
 
 async function preloadEvolutionTab() {
   const [manifest] = await Promise.all([loadManifest(), import("./tabs/EvolutionTab")]);
-  await loadChartData<RowsPayload>(manifest.files.charts.inflationPower);
+  await Promise.all([
+    loadChartData<RowsPayload>(manifest.files.charts.inflationPower),
+    loadChartData<RowsPayload>(manifest.files.charts.netVsGross),
+    loadChartData<RowsPayload>(manifest.files.charts.burdenBreakdown),
+  ]);
 }
 
 async function preloadDataTab() {
   const [manifest] = await Promise.all([loadManifest(), import("./tabs/DataTab")]);
-  await loadControlData<RowsPayload>(manifest.files.control.general);
+  await Promise.all([
+    loadControlData<RowsPayload>(manifest.files.control.general),
+    loadControlData<RowsPayload>(manifest.files.control.irpfTramos),
+  ]);
 }
 
 const tabs: AuditTab[] = [

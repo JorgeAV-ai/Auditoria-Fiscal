@@ -521,6 +521,66 @@ main > header p {
   color: #e6d8ac;
 }
 
+.dataset-section,
+.dataset-provenance {
+  display: grid;
+  gap: 12px;
+}
+
+.dataset-section h3,
+.dataset-provenance h3 {
+  margin: 0;
+  color: #2f2a1e;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.45rem;
+  letter-spacing: -0.025em;
+}
+
+.dataset-provenance {
+  border: 1px solid rgba(42, 23, 22, 0.13);
+  border-radius: 16px;
+  padding: 16px;
+  background:
+    linear-gradient(135deg, rgba(212, 172, 94, 0.16), transparent 46%),
+    #fffaf0;
+}
+
+.dataset-provenance dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.dataset-provenance div {
+  display: grid;
+  gap: 6px;
+}
+
+.dataset-provenance dt {
+  color: #74684d;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dataset-provenance dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.dataset-provenance [role="alert"] {
+  margin: 0;
+  border-left: 5px solid var(--red);
+  padding: 10px 14px;
+  color: #6f1d1b;
+  background: rgba(184, 49, 47, 0.09);
+  font-weight: 700;
+}
+
 .chart-frame,
 .data-table-wrap {
   border: 1px solid rgba(42, 23, 22, 0.15);
@@ -562,6 +622,10 @@ main > header p {
   border-collapse: collapse;
   font-size: 0.93rem;
   font-variant-numeric: tabular-nums;
+}
+
+.data-table--compact {
+  min-width: 620px;
 }
 
 .data-table th,

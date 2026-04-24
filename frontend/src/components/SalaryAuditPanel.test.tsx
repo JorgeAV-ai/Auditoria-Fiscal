@@ -96,6 +96,74 @@ describe("SalaryAuditPanel", () => {
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/data/years/2026.json"));
   });
 
+  it("shows dataset traceability after an audit result", async () => {
+    vi.stubGlobal("fetch", createFetchMock());
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const salaryInput = await screen.findByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /trazabilidad del dataset/i })).toBeInTheDocument();
+    expect(screen.getByText("Versión dataset")).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("Generado")).toBeInTheDocument();
+    expect(screen.getByText("2026-04-24T00:00:00Z")).toBeInTheDocument();
+    expect(screen.getByText("Año fiscal seleccionado")).toBeInTheDocument();
+    expect(screen.getByText("Ruta dataset anual")).toBeInTheDocument();
+    expect(screen.getByText("years/2026.json")).toBeInTheDocument();
+  });
+
+  it("warns when the manifest has no dataset version", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL | Request) => {
+        const requestUrl = String(url);
+
+        if (requestUrl.endsWith("/data/manifest.json")) {
+          return new Response(JSON.stringify({ ...manifest, version: "" }));
+        }
+
+        if (requestUrl.endsWith("/data/years/2026.json")) {
+          return new Response(JSON.stringify(yearData));
+        }
+
+        return new Response("{}", { status: 404 });
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const salaryInput = await screen.findByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Falta la versión del dataset.");
+  });
+
+  it("rejects blank salary input instead of auditing zero", async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const salaryInput = await screen.findByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Introduce un salario anual en euros enteros.");
+    expect(screen.queryByText("Neto anual")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/data/years/2026.json"));
+  });
+
   it("removes the previous audit result when validation fails", async () => {
     vi.stubGlobal("fetch", createFetchMock());
     const user = userEvent.setup();

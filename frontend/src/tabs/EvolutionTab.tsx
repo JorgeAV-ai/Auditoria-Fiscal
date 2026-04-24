@@ -21,12 +21,30 @@ type InflationPowerPayload = {
   rows: InflationPowerRow[];
 };
 
+type NetVsGrossRow = {
+  year: number;
+  gross2026: number;
+  net2026: number;
+  netReal: number;
+};
+
+type BurdenBreakdownRow = {
+  year: number;
+  gross2026: number;
+  irpf: number;
+  workerSocial: number;
+};
+
+type RowsPayload<T> = {
+  rows: T[];
+};
+
 type LoadStatus = "loading" | "success" | "error";
 
 const REPRESENTATIVE_GROSS = 35000;
 
-function getRepresentativeRows(rows: InflationPowerRow[]) {
-  const rowsByYear = new Map<number, InflationPowerRow[]>();
+function getRepresentativeRows<T extends { year: number; gross2026?: number }>(rows: T[]) {
+  const rowsByYear = new Map<number, T[]>();
 
   rows.forEach((row) => {
     const yearRows = rowsByYear.get(row.year) ?? [];
@@ -46,7 +64,9 @@ function getRepresentativeRows(rows: InflationPowerRow[]) {
 }
 
 export default function EvolutionTab() {
-  const [rows, setRows] = useState<InflationPowerRow[]>([]);
+  const [inflationRows, setInflationRows] = useState<InflationPowerRow[]>([]);
+  const [netVsGrossRows, setNetVsGrossRows] = useState<NetVsGrossRow[]>([]);
+  const [burdenRows, setBurdenRows] = useState<BurdenBreakdownRow[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
   const mountedRef = useRef(false);
@@ -59,13 +79,23 @@ export default function EvolutionTab() {
 
     setStatus("loading");
     setError("");
-    setRows([]);
+    setInflationRows([]);
+    setNetVsGrossRows([]);
+    setBurdenRows([]);
 
     loadManifest()
-      .then((manifest) => loadChartData<InflationPowerPayload>(manifest.files.charts.inflationPower))
-      .then((payload) => {
+      .then((manifest) =>
+        Promise.all([
+          loadChartData<InflationPowerPayload>(manifest.files.charts.inflationPower),
+          loadChartData<RowsPayload<NetVsGrossRow>>(manifest.files.charts.netVsGross),
+          loadChartData<RowsPayload<BurdenBreakdownRow>>(manifest.files.charts.burdenBreakdown),
+        ]),
+      )
+      .then(([inflationPayload, netVsGrossPayload, burdenPayload]) => {
         if (isCurrent()) {
-          setRows(payload.rows);
+          setInflationRows(inflationPayload.rows);
+          setNetVsGrossRows(netVsGrossPayload.rows);
+          setBurdenRows(burdenPayload.rows);
           setStatus("success");
         }
       })
@@ -87,7 +117,9 @@ export default function EvolutionTab() {
     };
   }, [loadRows]);
 
-  const chartRows = useMemo(() => getRepresentativeRows(rows), [rows]);
+  const chartRows = useMemo(() => getRepresentativeRows(inflationRows), [inflationRows]);
+  const netVsGrossSummaryRows = useMemo(() => getRepresentativeRows(netVsGrossRows), [netVsGrossRows]);
+  const burdenSummaryRows = useMemo(() => getRepresentativeRows(burdenRows), [burdenRows]);
   const retryLoad = () => loadRows();
 
   if (status === "loading") {
@@ -154,6 +186,66 @@ export default function EvolutionTab() {
       ) : (
         <p role="status">No hay serie de inflación publicada.</p>
       )}
+
+      <section className="dataset-section" aria-labelledby="net-vs-gross-heading">
+        <h3 id="net-vs-gross-heading">Neto vs bruto</h3>
+        {netVsGrossSummaryRows.length ? (
+          <div className="data-table-wrap">
+            <table className="data-table data-table--compact" aria-label="Resumen de neto vs bruto">
+              <thead>
+                <tr>
+                  <th scope="col">Año</th>
+                  <th scope="col">Bruto 2026</th>
+                  <th scope="col">Neto 2026</th>
+                  <th scope="col">Neto real</th>
+                </tr>
+              </thead>
+              <tbody>
+                {netVsGrossSummaryRows.map((row) => (
+                  <tr key={row.year}>
+                    <td>{row.year}</td>
+                    <td>{`${row.gross2026.toLocaleString("es-ES")} €`}</td>
+                    <td>{`${row.net2026.toLocaleString("es-ES")} €`}</td>
+                    <td>{`${row.netReal.toLocaleString("es-ES")} €`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p role="status">No hay serie de neto vs bruto publicada.</p>
+        )}
+      </section>
+
+      <section className="dataset-section" aria-labelledby="burden-breakdown-heading">
+        <h3 id="burden-breakdown-heading">Carga fiscal por salario</h3>
+        {burdenSummaryRows.length ? (
+          <div className="data-table-wrap">
+            <table className="data-table data-table--compact" aria-label="Resumen de carga fiscal">
+              <thead>
+                <tr>
+                  <th scope="col">Año</th>
+                  <th scope="col">Bruto 2026</th>
+                  <th scope="col">IRPF</th>
+                  <th scope="col">SS trabajador</th>
+                </tr>
+              </thead>
+              <tbody>
+                {burdenSummaryRows.map((row) => (
+                  <tr key={row.year}>
+                    <td>{row.year}</td>
+                    <td>{`${row.gross2026.toLocaleString("es-ES")} €`}</td>
+                    <td>{`${row.irpf.toLocaleString("es-ES")} €`}</td>
+                    <td>{`${row.workerSocial.toLocaleString("es-ES")} €`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p role="status">No hay desglose de carga fiscal publicado.</p>
+        )}
+      </section>
     </section>
   );
 }
