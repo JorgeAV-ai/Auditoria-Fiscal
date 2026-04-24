@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingBlock } from "../components/LoadingBlock";
 import { loadControlData, loadManifest } from "../lib/dataClient";
 
@@ -21,8 +21,14 @@ export default function DataTab() {
   const [rows, setRows] = useState<ControlRow[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
+  const mountedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
-  const loadRows = useCallback((isCancelled: () => boolean) => {
+  const loadRows = useCallback(() => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    const isCurrent = () => mountedRef.current && requestIdRef.current === requestId;
+
     setStatus("loading");
     setError("");
     setRows([]);
@@ -30,13 +36,13 @@ export default function DataTab() {
     loadManifest()
       .then((manifest) => loadControlData<ControlPayload>(manifest.files.control.general))
       .then((payload) => {
-        if (!isCancelled()) {
+        if (isCurrent()) {
           setRows(payload.rows);
           setStatus("success");
         }
       })
       .catch((loadError) => {
-        if (!isCancelled()) {
+        if (isCurrent()) {
           setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los datos normativos.");
           setStatus("error");
         }
@@ -44,18 +50,18 @@ export default function DataTab() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    loadRows(() => cancelled);
+    mountedRef.current = true;
+    loadRows();
 
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
+      requestIdRef.current += 1;
     };
   }, [loadRows]);
 
   const columns = useMemo(() => Object.keys(rows[0] ?? {}), [rows]);
 
-  const retryLoad = () => loadRows(() => false);
+  const retryLoad = () => loadRows();
 
   if (status === "loading") {
     return <LoadingBlock title="Cargando datos normativos" message="Estamos recuperando las tablas de control." />;

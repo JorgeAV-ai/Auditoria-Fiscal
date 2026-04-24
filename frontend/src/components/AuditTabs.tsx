@@ -118,15 +118,15 @@ export function AuditTabs({ tabs }: AuditTabsProps) {
             title="Preparando carpeta"
             message="Estamos precargando esta sección del expediente."
           />
-        ) : null}
-        {activeStatus === "Error / reintentar" ? (
+        ) : activeStatus === "Error / reintentar" ? (
           <LoadingBlock
             title="No se pudo cargar la sección"
             message="Puedes reintentar desde la pestaña o con este botón."
             onRetry={() => activateTab(activeTab)}
           />
-        ) : null}
-        {activeTab.content}
+        ) : (
+          activeTab.content
+        )}
       </div>
     </section>
   );

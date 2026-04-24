@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -49,8 +49,14 @@ export default function EvolutionTab() {
   const [rows, setRows] = useState<InflationPowerRow[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
+  const mountedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
-  const loadRows = useCallback((isCancelled: () => boolean) => {
+  const loadRows = useCallback(() => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    const isCurrent = () => mountedRef.current && requestIdRef.current === requestId;
+
     setStatus("loading");
     setError("");
     setRows([]);
@@ -58,13 +64,13 @@ export default function EvolutionTab() {
     loadManifest()
       .then((manifest) => loadChartData<InflationPowerPayload>(manifest.files.charts.inflationPower))
       .then((payload) => {
-        if (!isCancelled()) {
+        if (isCurrent()) {
           setRows(payload.rows);
           setStatus("success");
         }
       })
       .catch((loadError) => {
-        if (!isCancelled()) {
+        if (isCurrent()) {
           setError(loadError instanceof Error ? loadError.message : "No se pudo cargar la evolución.");
           setStatus("error");
         }
@@ -72,17 +78,17 @@ export default function EvolutionTab() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    loadRows(() => cancelled);
+    mountedRef.current = true;
+    loadRows();
 
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
+      requestIdRef.current += 1;
     };
   }, [loadRows]);
 
   const chartRows = useMemo(() => getRepresentativeRows(rows), [rows]);
-  const retryLoad = () => loadRows(() => false);
+  const retryLoad = () => loadRows();
 
   if (status === "loading") {
     return <LoadingBlock title="Cargando evolución" message="Estamos recuperando la serie de inflación real." />;
