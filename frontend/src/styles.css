@@ -10,6 +10,7 @@
   --paper-shadow: #c2b27c;
   --gold: #d4ac5e;
   --gold-deep: #91672f;
+  --gold-paper: #735118;
   --red: #b8312f;
   --red-bright: #d9493f;
   --red-deep: #2a1716;
@@ -143,13 +144,21 @@ main > header::after {
 }
 
 .hero p:first-child,
-main > header p:first-child,
+main > header p:first-child {
+  margin: 0 0 12px;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
 .eyebrow,
 .salary-audit-panel > header p:first-child,
 .evolution-tab > header p:first-child,
 .data-tab > header p:first-child {
   margin: 0 0 12px;
-  color: var(--gold);
+  color: var(--gold-paper);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.18em;
