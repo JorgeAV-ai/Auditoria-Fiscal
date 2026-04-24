@@ -14,6 +14,7 @@ The product goal is not just a salary calculator. It should feel like a traceabl
 - Keep calculations in Python and export static datasets.
 - Support exact salary lookup from `0 EUR` to `100000 EUR`, euro by euro.
 - Use internal tabs with real lazy loading so inactive sections do not load heavy data.
+- Make lazy-loading visible to the user through explicit per-tab states.
 - Use an "expediente fiscal forense" visual direction: dark institutional base, ivory paper surfaces, red audit accents, gold fiscal highlights, and traceable evidence-style panels.
 
 ## Architecture
@@ -71,6 +72,15 @@ Tabs are both UX sections and loading boundaries.
 
 Inactive tabs must not import heavy components or fetch their datasets. React code splitting should be used for heavier tab modules.
 
+Each tab should expose its load state:
+
+- `Sin cargar`: the tab has not imported its heavy component or requested its dataset.
+- `Cargando`: the tab has been activated and its component/data request is in progress.
+- `Cargado`: the tab data is available and cached for the current session.
+- `Error / reintentar`: loading failed and the user can trigger the request again.
+
+These states should be visible in the tab treatment or nearby status area. Lazy loading should not be an invisible implementation detail.
+
 ## User Experience
 
 The main flow:
@@ -92,6 +102,7 @@ The interface should present each result as an auditable record, not just a numb
 
 - `AppShell`: layout, global header, tab navigation, and data status.
 - `AuditTabs`: accessible tab system and lazy-load boundaries.
+- `TabLoadState`: visible per-tab load state labels and retry affordances.
 - `SalaryAuditPanel`: year/salary controls and exact lookup orchestration.
 - `AuditResultCard`: headline net salary, fiscal burden, employer cost, and purchasing-power impact.
 - `BreakdownCards`: IRPF, Seguridad Social, MEI, solidarity surcharge, deductions, and limits.
@@ -103,6 +114,7 @@ The interface should present each result as an auditable record, not just a numb
 ## Error Handling
 
 - If a dataset fails to load, show a recoverable error with a retry action.
+- If a lazy-loaded tab fails, keep the user on that tab and show which dataset failed.
 - If the salary is outside `0..100000`, prevent lookup and explain the supported range.
 - If a year dataset is missing from the manifest, disable that year in the UI.
 - If generated data version is absent, show a warning that the dataset cannot be audited.
@@ -125,9 +137,12 @@ The UI should avoid generic SaaS dashboard patterns. The target look is a fiscal
 - Gold highlights for official parameters and years.
 - Ledger-like tables and precise numeric alignment.
 - Tabs styled as folders or expediente dividers rather than generic pill buttons.
+- Tab states styled as expediente marks: unopened, loading stamp, verified, or retry required.
 - Purposeful motion: page-load reveal, tab transitions, and chart entrance only.
 
 Typography should avoid generic system stacks. A distinctive serif/display face should pair with a readable text face for long methodology sections.
+
+The dark, red, and gold palette must not become generic premium fintech styling. It should be balanced with ivory paperwork surfaces, ledger tables, audit stamps, source labels, and restrained chart colors so the product reads as a fiscal evidence file.
 
 ## Testing
 
@@ -142,6 +157,7 @@ Frontend tests:
 - Verify the app can render with only `manifest.json` and `summary.json`.
 - Verify selecting a year triggers only that year file load.
 - Verify opening `Evolución` triggers chart data load.
+- Verify tab state labels move through `Sin cargar`, `Cargando`, `Cargado`, and `Error / reintentar`.
 - Verify out-of-range salary input is rejected.
 - Verify dataset-load failure shows retry UI.
 
