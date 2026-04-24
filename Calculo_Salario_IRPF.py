@@ -184,70 +184,108 @@ def calcular_cuotas_por_tramo(base_liq, tramos):
             break
     return cuotas_tramos, cuota_total
 
-def procesar_ano(anio):
+def calcular_fila_nomina(bruto, anio):
     p = obtener_parametros(anio)
+    base_cotizacion = min(bruto, p['base_max'])
+    exceso_base = max(0, bruto - p['base_max'])
+
+    tipo_empresa_ss = sum(x[0] for x in p['ss_tipos'].values())
+    tipo_trabajador_ss = sum(x[1] for x in p['ss_tipos'].values())
+
+    cot_empresa_base = base_cotizacion * tipo_empresa_ss
+    cot_trabajador_base = base_cotizacion * tipo_trabajador_ss
+    mei_empresa = base_cotizacion * p['mei'][0]
+    mei_trabajador = base_cotizacion * p['mei'][1]
+    solidaridad_empresa = 0.0
+    solidaridad_trabajador = 0.0
+
+    if p['solidaridad'] and exceso_base > 0:
+        tramo1_limite = p['base_max'] * 0.10
+        tramo2_limite = p['base_max'] * 0.50
+        exceso1 = min(exceso_base, tramo1_limite)
+        exceso2 = min(max(0, exceso_base - tramo1_limite), tramo2_limite - tramo1_limite)
+        exceso3 = max(0, exceso_base - tramo2_limite)
+        cuota_sol_total = (
+            (exceso1 * p['solidaridad'][0][1])
+            + (exceso2 * p['solidaridad'][1][1])
+            + (exceso3 * p['solidaridad'][2][1])
+        )
+        solidaridad_empresa = cuota_sol_total * (5 / 6)
+        solidaridad_trabajador = cuota_sol_total * (1 / 6)
+
+    cot_empresa = cot_empresa_base + mei_empresa + solidaridad_empresa
+    cot_trabajador = cot_trabajador_base + mei_trabajador + solidaridad_trabajador
+
+    coste_laboral = bruto + cot_empresa
+    rendimiento_previo_sin_fijos = bruto - cot_trabajador
+    red_trabajo = p['reduccion_trabajo'](rendimiento_previo_sin_fijos)
+    rendimiento_neto = max(0, rendimiento_previo_sin_fijos - p['gastos_fijos'])
+    base_imponible = max(0, rendimiento_neto - red_trabajo)
+
+    cuotas_tramos, cuota_integra = calcular_cuotas_por_tramo(base_imponible, p['tramos_irpf'])
+    cuota_minimo = p['irpf_minimo'] * p['tramos_irpf'][0][1]
+    cuota_teorica = max(0, cuota_integra - cuota_minimo)
+    deduccion = p['deduccion_smi'](bruto)
+    cuota_con_deduccion = max(0, cuota_teorica - deduccion)
+    limite_retencion = max(0, (bruto - p['minimo_exento']) * 0.43)
+    irpf_final = min(cuota_con_deduccion, limite_retencion)
+    salario_neto = bruto - cot_trabajador - irpf_final
+
+    fila = {
+        "salario_bruto": bruto,
+        "cotizacion_empresa": round(cot_empresa, 2),
+        "coste_laboral": round(coste_laboral, 2),
+        "cotizacion_trabajador": round(cot_trabajador, 2),
+        "cotizacion_empresa_base": round(cot_empresa_base, 2),
+        "cotizacion_trabajador_base": round(cot_trabajador_base, 2),
+        "mei_empresa": round(mei_empresa, 2),
+        "mei_trabajador": round(mei_trabajador, 2),
+        "solidaridad_empresa": round(solidaridad_empresa, 2),
+        "solidaridad_trabajador": round(solidaridad_trabajador, 2),
+        "rendimiento_previo": round(rendimiento_previo_sin_fijos, 2),
+        "gastos_fijos": p['gastos_fijos'],
+        "reduccion_trabajo": round(red_trabajo, 2),
+        "base_imponible": round(base_imponible, 2),
+        "cuota_integra": round(cuota_integra, 2),
+        "cuota_minimo_personal": round(cuota_minimo, 2),
+        "cuota_teorica": round(cuota_teorica, 2),
+        "deduccion_smi": round(deduccion, 2),
+        "cuota_tras_smi": round(cuota_con_deduccion, 2),
+        "limite_retencion_43": round(limite_retencion, 2),
+        "irpf_final": round(irpf_final, 2),
+        "salario_neto": round(salario_neto, 2),
+    }
+    fila["cuotas_tramos"] = {k: round(v, 2) for k, v in cuotas_tramos.items()}
+    return fila
+
+def procesar_ano(anio):
     # Rango exhaustivo: 0 a 100.000€ de 1€ en 1€
     salarios_brutos = np.arange(0, 100001, 1)
     resultados = []
 
     for bruto in salarios_brutos:
-        base_cotizacion = min(bruto, p['base_max'])
-        exceso_base = max(0, bruto - p['base_max'])
-
-        tipo_empresa = sum(x[0] for x in p['ss_tipos'].values()) + p['mei'][0]
-        tipo_trabajador = sum(x[1] for x in p['ss_tipos'].values()) + p['mei'][1]
-
-        cot_empresa = base_cotizacion * tipo_empresa
-        cot_trabajador = base_cotizacion * tipo_trabajador
-
-        if p['solidaridad'] and exceso_base > 0:
-            tramo1_limite = p['base_max'] * 0.10
-            tramo2_limite = p['base_max'] * 0.50
-            exceso1 = min(exceso_base, tramo1_limite)
-            exceso2 = min(max(0, exceso_base - tramo1_limite), tramo2_limite - tramo1_limite)
-            exceso3 = max(0, exceso_base - tramo2_limite)
-            cuota_sol_total = (exceso1 * p['solidaridad'][0][1]) + (exceso2 * p['solidaridad'][1][1]) + (exceso3 * p['solidaridad'][2][1])
-            cot_empresa += cuota_sol_total * (5/6)
-            cot_trabajador += cuota_sol_total * (1/6)
-
-        coste_laboral = bruto + cot_empresa
-
-        rendimiento_previo_sin_fijos = bruto - cot_trabajador
-        red_trabajo = p['reduccion_trabajo'](rendimiento_previo_sin_fijos)
-        rendimiento_neto = max(0, rendimiento_previo_sin_fijos - p['gastos_fijos'])
-        base_imponible = max(0, rendimiento_neto - red_trabajo)
-
-        cuotas_tramos, cuota_integra = calcular_cuotas_por_tramo(base_imponible, p['tramos_irpf'])
-        cuota_minimo = p['irpf_minimo'] * p['tramos_irpf'][0][1]
-        cuota_teorica = max(0, cuota_integra - cuota_minimo)
-
-        deduccion = p['deduccion_smi'](bruto)
-        cuota_con_deduccion = max(0, cuota_teorica - deduccion)
-
-        limite_retencion = max(0, (bruto - p['minimo_exento']) * 0.43)
-        irpf_final = min(cuota_con_deduccion, limite_retencion)
-        salario_neto = bruto - cot_trabajador - irpf_final
-
+        calculo = calcular_fila_nomina(bruto, anio)
         fila = {
-            "Salario Bruto": bruto,
-            "Cot. Soc. Empresa": round(cot_empresa, 2),
-            "Coste Laboral": round(coste_laboral, 2),
-            "Cot. Soc. Trab.": round(cot_trabajador, 2),
-            "Ren. Previo": round(rendimiento_previo_sin_fijos, 2),
-            "Gastos Fijos": p['gastos_fijos'],
-            "Red. Ren. Trab.": round(red_trabajo, 2),
-            "Base Imponible": round(base_imponible, 2)
+            "Salario Bruto": calculo["salario_bruto"],
+            "Cot. Soc. Empresa": calculo["cotizacion_empresa"],
+            "Coste Laboral": calculo["coste_laboral"],
+            "Cot. Soc. Trab.": calculo["cotizacion_trabajador"],
+            "Ren. Previo": calculo["rendimiento_previo"],
+            "Gastos Fijos": calculo["gastos_fijos"],
+            "Red. Ren. Trab.": calculo["reduccion_trabajo"],
+            "Base Imponible": calculo["base_imponible"],
         }
-        for k, v in cuotas_tramos.items(): fila[k] = round(v, 2)
+        for k, v in calculo["cuotas_tramos"].items():
+            fila[k] = v
         fila.update({
-            "Cuota Íntegra": round(cuota_integra, 2),
-            "Cuota Mínimo Personal": round(cuota_minimo, 2),
-            "Cuota Teórica": round(cuota_teorica, 2),
-            "Deducción SMI": round(deduccion, 2),
-            "Cuota tras SMI": round(cuota_con_deduccion, 2),
-            "Límite 43% (Art 85.3)": round(limite_retencion, 2),
-            "IRPF Final": round(irpf_final, 2),
-            "Salario Neto": round(salario_neto, 2)
+            "Cuota Íntegra": calculo["cuota_integra"],
+            "Cuota Mínimo Personal": calculo["cuota_minimo_personal"],
+            "Cuota Teórica": calculo["cuota_teorica"],
+            "Deducción SMI": calculo["deduccion_smi"],
+            "Cuota tras SMI": calculo["cuota_tras_smi"],
+            "Límite 43% (Art 85.3)": calculo["limite_retencion_43"],
+            "IRPF Final": calculo["irpf_final"],
+            "Salario Neto": calculo["salario_neto"],
         })
         resultados.append(fila)
 
