@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingBlock } from "../components/LoadingBlock";
 import { loadControlData, loadManifest } from "../lib/dataClient";
+import { ControlGeneralTable } from "./ControlGeneralTable";
+import type { ControlRow } from "./dataTabModel";
 
-type ControlRow = Record<string, string | number>;
 type LoadStatus = "loading" | "success" | "error";
 
 type ControlPayload = {
@@ -67,7 +68,6 @@ export default function DataTab() {
     };
   }, [loadRows]);
 
-  const generalColumns = useMemo(() => Object.keys(generalRows[0] ?? {}), [generalRows]);
   const irpfColumns = useMemo(() => Object.keys(irpfRows[0] ?? {}), [irpfRows]);
 
   const retryLoad = () => loadRows();
@@ -92,7 +92,7 @@ export default function DataTab() {
         <>
           <section className="dataset-section" aria-labelledby="control-general-heading">
             <h3 id="control-general-heading">Control general</h3>
-            <ControlTable ariaLabel="Control general" columns={generalColumns} rows={generalRows} />
+            <ControlGeneralTable rows={generalRows} />
           </section>
 
           <section className="dataset-section" aria-labelledby="irpf-tramos-heading">

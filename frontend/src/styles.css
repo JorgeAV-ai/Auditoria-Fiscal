@@ -663,6 +663,88 @@ main > header p {
   background: rgba(184, 49, 47, 0.07);
 }
 
+.impact-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  color: #51432b;
+  font-size: 0.88rem;
+  list-style: none;
+}
+
+.impact-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(22, 23, 15, 0.12);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: rgba(255, 250, 240, 0.78);
+}
+
+.impact-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+
+.impact-dot--positive,
+.delta-badge--positive {
+  --delta-bg: #dcefdc;
+  --delta-fg: #285c2b;
+}
+
+.impact-dot--negative,
+.delta-badge--negative {
+  --delta-bg: #f3dddd;
+  --delta-fg: #8d2525;
+}
+
+.impact-dot--conditional,
+.delta-badge--conditional {
+  --delta-bg: #f2dfb7;
+  --delta-fg: #744f12;
+}
+
+.impact-dot--neutral,
+.delta-badge--neutral {
+  --delta-bg: #e7e1d4;
+  --delta-fg: #675f4e;
+}
+
+.impact-dot,
+.delta-badge {
+  color: var(--delta-fg);
+  background: var(--delta-bg);
+}
+
+.data-table--delta th:first-child,
+.data-table--delta td:first-child {
+  min-width: 86px;
+}
+
+.data-table--delta tbody th {
+  color: var(--ink);
+  background: #fffaf0;
+}
+
+.cell-value {
+  display: block;
+}
+
+.delta-badge {
+  display: inline-block;
+  margin-top: 6px;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 .tab-document {
   display: grid;
   gap: 14px;

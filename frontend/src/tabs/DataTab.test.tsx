@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import DataTab from "./DataTab";
@@ -53,7 +53,7 @@ describe("DataTab", () => {
     await user.click(screen.getByRole("button", { name: /reintentar/i }));
 
     expect(await screen.findByRole("heading", { name: /datos normativos/i })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "2026" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "2026" })).toBeInTheDocument();
     await waitFor(() => {
       expect(mockedLoadControlData).toHaveBeenCalledWith("control/general.json");
       expect(mockedLoadControlData).toHaveBeenCalledWith("control/irpf-tramos.json");
@@ -97,5 +97,39 @@ describe("DataTab", () => {
 
     expect(mockedLoadControlData).toHaveBeenCalledWith("control/general.json");
     expect(mockedLoadControlData).toHaveBeenCalledWith("control/irpf-tramos.json");
+  });
+
+  it("renders Control General with Año first and worker-impact deltas", async () => {
+    mockedLoadManifest.mockResolvedValue({
+      schema: "auditoria-fiscal-manifest-v1",
+      version: "1",
+      generatedAt: "2026-04-24T00:00:00Z",
+      years: [2026],
+      salaryRange: { min: 0, max: 100000, step: 1 },
+      files: {
+        summary: "summary.json",
+        years: {},
+        charts: {},
+        control: { general: "control/general.json", irpfTramos: "control/irpf-tramos.json" },
+      },
+    });
+    mockedLoadControlData
+      .mockResolvedValueOnce({
+        rows: [
+          { "Año": 2025, "Mín. Exento Retención": 14000, "MEI Empleado %": 0.13, "Base Máx. Anual": 58914 },
+          { "Año": 2026, "Mín. Exento Retención": 15876, "MEI Empleado %": 0.15, "Base Máx. Anual": 61214.4 },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ "Año": 2026, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 }] });
+
+    render(<DataTab />);
+
+    const table = await screen.findByRole("table", { name: "Control general" });
+    const headers = within(table).getAllByRole("columnheader").map((header) => header.textContent);
+    expect(headers[0]).toBe("Año");
+    expect(screen.getByText("+1876 mejora")).toHaveClass("delta-badge--positive");
+    expect(screen.getByText("+0,02 carga")).toHaveClass("delta-badge--negative");
+    expect(screen.getByText("+2300,4 condicional")).toHaveClass("delta-badge--conditional");
+    expect(screen.getByLabelText("+1876 mejora: mejora para trabajador")).toBeInTheDocument();
   });
 });
