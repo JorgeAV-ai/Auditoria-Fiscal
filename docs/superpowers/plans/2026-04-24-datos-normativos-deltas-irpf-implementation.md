@@ -314,9 +314,9 @@ it("renders Control General with Año first and worker-impact deltas", async () 
   const table = await screen.findByRole("table", { name: "Control general" });
   const headers = within(table).getAllByRole("columnheader").map((header) => header.textContent);
   expect(headers[0]).toBe("Año");
-  expect(screen.getByText("+1876")).toHaveClass("delta-badge--positive");
-  expect(screen.getByText("+0,02")).toHaveClass("delta-badge--negative");
-  expect(screen.getByText("+2300,4")).toHaveClass("delta-badge--conditional");
+  expect(screen.getByText("+1876 mejora")).toHaveClass("delta-badge--positive");
+  expect(screen.getByText("+0,02 carga")).toHaveClass("delta-badge--negative");
+  expect(screen.getByText("+2300,4 condicional")).toHaveClass("delta-badge--conditional");
 });
 ```
 
@@ -359,6 +359,16 @@ function formatDelta(amount: number) {
   return `${sign}${amount.toLocaleString("es-ES", { maximumFractionDigits: 2 })}`;
 }
 
+function impactText(impact: DeltaImpact) {
+  const labels: Record<DeltaImpact, string> = {
+    positive: "mejora",
+    negative: "carga",
+    conditional: "condicional",
+    neutral: "no evaluable",
+  };
+  return labels[impact];
+}
+
 function impactLabel(impact: DeltaImpact) {
   const labels: Record<DeltaImpact, string> = {
     positive: "mejora para trabajador",
@@ -367,6 +377,16 @@ function impactLabel(impact: DeltaImpact) {
     neutral: "sin cambio o no evaluable",
   };
   return labels[impact];
+}
+
+function formatDeltaBadge(delta: { amount: number; impact: DeltaImpact } | null) {
+  if (!delta) {
+    return "año base";
+  }
+  if (delta.amount === 0) {
+    return "sin cambio";
+  }
+  return `${formatDelta(delta.amount)} ${impactText(delta.impact)}`;
 }
 
 export function ControlGeneralTable({ rows }: { rows: ControlRow[] }) {
@@ -407,7 +427,7 @@ export function ControlGeneralTable({ rows }: { rows: ControlRow[] }) {
                     <td key={column}>
                       <span className="cell-value">{formatValue(cell.value)}</span>
                       <span className={`delta-badge delta-badge--${impact}`} aria-label={impactLabel(impact)}>
-                        {delta ? formatDelta(delta.amount) : "año base"}
+                        {formatDeltaBadge(delta)}
                       </span>
                     </td>
                   );
@@ -533,6 +553,7 @@ Append to `frontend/src/styles.css`:
   font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 ```
 
@@ -855,7 +876,7 @@ npm run dev -- --host 127.0.0.1
 Open `http://127.0.0.1:5173/`, click `Datos`, and verify:
 
 - `Control general` shows `Año` as first column.
-- Delta badges render green, red, amber, and neutral where applicable.
+- Delta badges render green, red, amber, and neutral where applicable, with visible labels such as `mejora`, `carga`, `condicional`, `sin cambio`, and `año base`.
 - `Tramos IRPF` includes `Mapa de tramos IRPF` above the table.
 - Existing table remains available below the chart.
 
@@ -883,7 +904,7 @@ If no fixes were needed, do not create an empty commit.
 
 ## Self-Review Checklist
 
-- Spec coverage: Control General year-first table, deltas, worker-impact colors, amber `Base Máx. Anual`, IRPF chart, preserved table, tests, builds, and GitHub Pages build are all covered.
+- Spec coverage: Control General year-first table, deltas, worker-impact colors, visible semantic delta labels, amber `Base Máx. Anual`, IRPF chart, preserved table, tests, builds, and GitHub Pages build are all covered.
 - Placeholder scan: no `TBD`, `TODO`, or underspecified implementation steps are present.
 - Type consistency: `ControlRow`, `IrpfRow`, `DeltaImpact`, `ControlGeneralDisplayRow`, and `IrpfStepSeries` are defined before use and reused consistently.
 - Scope check: no backend, no generated JSON changes, no salary audit changes.

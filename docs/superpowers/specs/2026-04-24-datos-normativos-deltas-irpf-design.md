@@ -59,7 +59,13 @@ For decreases, direct improvement and burden invert. Conditional fields stay amb
 ## UX Details
 
 - Add a compact legend above `Control general` explaining green, red, amber, and neutral.
-- Deltas should be compact: `+1.958,4`, `-380`, `sin cambio`, or `año base`.
+- Delta badges must not rely on color alone. They combine the numeric change with a short visible semantic label:
+  - `+1.958,4 mejora` for direct worker improvement.
+  - `+0,15 carga` for direct worker burden.
+  - `+2.300,4 condicional` for conditional or indirect effects.
+  - `sin cambio` for zero deltas.
+  - `año base` for the first available year.
+  - `+10 no evaluable` for changed fields without an impact classification.
 - Non-numeric values such as `Transitorio` render without delta.
 - The existing fiscal case-file visual language remains: ivory paper, ledger tables, red/green/amber audit marks, no generic dashboard styling.
 
@@ -75,7 +81,7 @@ For decreases, direct improvement and burden invert. Conditional fields stay amb
 
 - Unit tests for column ordering and delta impact classification.
 - UI tests verifying `Año` is first in `Control general`.
-- UI tests verifying green/red/amber/neutral delta markers appear for representative rows.
+- UI tests verifying green/red/amber/neutral delta markers and visible semantic labels appear for representative rows.
 - UI tests verifying the IRPF step chart section renders with default comparison years and a table fallback.
 - Existing frontend tests and build must continue to pass.
 - `build:pages` must continue to pass because this app deploys to GitHub Pages.
