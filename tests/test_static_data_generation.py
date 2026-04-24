@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,3 +50,25 @@ def test_generate_static_data_defaults_are_deterministic(tmp_path):
 
     assert read_json(first / "manifest.json") == read_json(second / "manifest.json")
     assert read_json(first / "summary.json") == read_json(second / "summary.json")
+
+
+def test_generate_static_data_script_invocation_writes_manifest(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "generate_static_data.py"
+
+    subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--output",
+            str(tmp_path),
+            "--salary-min",
+            "0",
+            "--salary-max",
+            "1",
+            "--years",
+            "2026",
+        ],
+        check=True,
+    )
+
+    assert (tmp_path / "manifest.json").exists()
