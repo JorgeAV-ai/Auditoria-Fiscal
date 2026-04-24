@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 export type DataSubTab = {
   id: string;
@@ -10,6 +10,12 @@ export function DataSubTabs({ tabs }: { tabs: DataSubTab[] }) {
   const [activeTabId, setActiveTabId] = useState(() => tabs[0]?.id ?? "");
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
+
+  useEffect(() => {
+    if (!tabs.some((tab) => tab.id === activeTabId)) {
+      setActiveTabId(tabs[0]?.id ?? "");
+    }
+  }, [activeTabId, tabs]);
 
   const activateAndFocusTab = (tab: DataSubTab) => {
     setActiveTabId(tab.id);

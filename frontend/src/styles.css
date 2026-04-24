@@ -571,7 +571,13 @@ main > header p {
 }
 
 .data-subtabs__panel {
-  outline: none;
+  border-radius: 20px;
+}
+
+.data-subtabs__panel:focus-visible {
+  outline: 3px solid rgba(184, 49, 47, 0.56);
+  outline-offset: 8px;
+  box-shadow: 0 0 0 6px rgba(212, 172, 94, 0.18);
 }
 
 .normative-summary {

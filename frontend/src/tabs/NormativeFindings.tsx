@@ -14,15 +14,15 @@ export function NormativeFindings({ rows }: { rows: ControlRow[] }) {
   const findings = buildNormativeFindings(rows);
 
   if (!findings.length) {
-    return <p role="status">No hay anos suficientes para generar hallazgos normativos.</p>;
+    return <p role="status">No hay años suficientes para generar hallazgos normativos.</p>;
   }
 
   return (
     <section className="normative-summary" aria-labelledby="normative-summary-heading">
-      <p className="section-kicker">Lectura rapida</p>
+      <p className="section-kicker">Lectura rápida</p>
       <h3 id="normative-summary-heading">Hallazgos normativos</h3>
       <p>
-        Comparacion automatica entre {findings[0].previousYear} y {findings[0].currentYear} para detectar cargas,
+        Comparación automática entre {findings[0].previousYear} y {findings[0].currentYear} para detectar cargas,
         mejoras y cambios condicionados para el trabajador.
       </p>
 

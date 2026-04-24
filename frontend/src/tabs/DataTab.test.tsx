@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import DataTab from "./DataTab";
+import { DataSubTabs } from "./DataSubTabs";
 import { loadControlData, loadManifest } from "../lib/dataClient";
 
 vi.mock("recharts", () => ({
@@ -225,11 +226,68 @@ describe("DataTab", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Tramos IRPF" }));
     expect(await screen.findByRole("heading", { name: "Mapa de tramos IRPF" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Gráfica escalonada de tramos IRPF" })).toBeInTheDocument();
+    const chart = screen.getByRole("img", { name: "Gráfica escalonada de tramos IRPF" });
+    expect(chart).toBeInTheDocument();
 
     const summary = screen.getByRole("table", { name: "Resumen accesible de tramos IRPF" });
     expect(within(summary).getByRole("cell", { name: "2012" })).toBeInTheDocument();
     expect(within(summary).getByRole("cell", { name: "2018" })).toBeInTheDocument();
     expect(within(summary).getByRole("cell", { name: "2026" })).toBeInTheDocument();
+
+    const irpfTable = screen.getByRole("table", { name: "Tramos IRPF" });
+    expect(chart.compareDocumentPosition(irpfTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("DataSubTabs", () => {
+  const baseTabs = [
+    { id: "summary", label: "Resumen", content: <p>Panel resumen</p> },
+    { id: "control-general", label: "Control general", content: <p>Panel control general</p> },
+    { id: "irpf-brackets", label: "Tramos IRPF", content: <p>Panel IRPF</p> },
+  ];
+
+  it("moves through internal tabs with arrow, Home, and End keys", async () => {
+    const user = userEvent.setup();
+
+    render(<DataSubTabs tabs={baseTabs} />);
+
+    const summaryTab = screen.getByRole("tab", { name: "Resumen" });
+    const controlTab = screen.getByRole("tab", { name: "Control general" });
+    const irpfTab = screen.getByRole("tab", { name: "Tramos IRPF" });
+
+    summaryTab.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(controlTab).toHaveAttribute("aria-selected", "true");
+    expect(controlTab).toHaveFocus();
+
+    await user.keyboard("{ArrowRight}");
+    expect(irpfTab).toHaveAttribute("aria-selected", "true");
+    expect(irpfTab).toHaveFocus();
+
+    await user.keyboard("{ArrowLeft}");
+    expect(controlTab).toHaveAttribute("aria-selected", "true");
+    expect(controlTab).toHaveFocus();
+
+    await user.keyboard("{End}");
+    expect(irpfTab).toHaveAttribute("aria-selected", "true");
+    expect(irpfTab).toHaveFocus();
+
+    await user.keyboard("{Home}");
+    expect(summaryTab).toHaveAttribute("aria-selected", "true");
+    expect(summaryTab).toHaveFocus();
+  });
+
+  it("resets the active internal tab when the current tab id disappears", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DataSubTabs tabs={baseTabs} />);
+
+    await user.click(screen.getByRole("tab", { name: "Tramos IRPF" }));
+    expect(screen.getByRole("tab", { name: "Tramos IRPF" })).toHaveAttribute("aria-selected", "true");
+
+    rerender(<DataSubTabs tabs={baseTabs.slice(0, 2)} />);
+    expect(screen.getByRole("tab", { name: "Resumen" })).toHaveAttribute("aria-selected", "true");
+
+    rerender(<DataSubTabs tabs={baseTabs} />);
+    expect(screen.getByRole("tab", { name: "Resumen" })).toHaveAttribute("aria-selected", "true");
   });
 });
