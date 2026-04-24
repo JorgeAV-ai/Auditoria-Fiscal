@@ -99,6 +99,33 @@ def test_generate_static_data_writes_control_and_chart_files(tmp_path):
     assert len(inflation["rows"]) > 0
     assert len(net_vs_gross["rows"]) > 0
     assert len(burden["rows"]) > 0
+    assert set(inflation["rows"][0]) == {
+        "year",
+        "gross2026",
+        "inflationMultiplier",
+        "accumulatedInflationPct",
+        "nominalGross",
+        "laborCost2026",
+        "employerSocial2026",
+        "workerSocial2026",
+        "irpf2026",
+        "netRealHistorical",
+        "netReal2026",
+        "monthlyPurchasingPowerDelta",
+        "annualPurchasingPowerDelta",
+    }
+    assert set(net_vs_gross["rows"][0]) == {
+        "year",
+        "gross2026",
+        "netReal",
+        "net2026",
+    }
+    assert set(burden["rows"][0]) == {
+        "year",
+        "gross2026",
+        "workerSocial",
+        "irpf",
+    }
 
 
 def test_one_full_year_contains_100001_salary_positions(tmp_path):

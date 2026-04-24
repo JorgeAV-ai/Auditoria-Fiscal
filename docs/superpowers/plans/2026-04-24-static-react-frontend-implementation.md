@@ -1138,7 +1138,7 @@ import { LoadingBlock } from "../components/LoadingBlock";
 
 type InflationChart = {
   schema: string;
-  rows: Array<{ "Año a Comparar": number; "Salario Equivalente (2026)": number; "Pérdida/Ganancia Anual Poder Adq.": number }>;
+  rows: Array<{ year: number; gross2026: number; annualPurchasingPowerDelta: number }>;
 };
 
 export function EvolutionTab() {
@@ -1161,10 +1161,10 @@ export function EvolutionTab() {
       <ResponsiveContainer width="100%" height={320}>
         <BarChart data={rows}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="Año a Comparar" />
+          <XAxis dataKey="year" />
           <YAxis />
           <Tooltip />
-          <Bar dataKey="Pérdida/Ganancia Anual Poder Adq." fill="#b8312f" />
+          <Bar dataKey="annualPurchasingPowerDelta" fill="#b8312f" />
         </BarChart>
       </ResponsiveContainer>
     </section>

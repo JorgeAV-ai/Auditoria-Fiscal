@@ -121,7 +121,26 @@ def generate_chart_files(output_dir):
     rows = comparativa.to_dict(orient="records")
     write_json(output_dir / "charts" / "inflation-power.json", {
         "schema": "auditoria-fiscal-chart-inflation-power-v1",
-        "rows": rows,
+        "rows": [
+            {
+                "year": row["Año a Comparar"],
+                "gross2026": row["Salario Equivalente (2026)"],
+                "inflationMultiplier": row["Multiplicador IPC Acum."],
+                "accumulatedInflationPct": row["IPC Acumulado (%)"],
+                "nominalGross": row["Salario Bruto Nominal"],
+                "laborCost2026": row["Coste Lab. (Euros 2026)"],
+                "employerSocial2026": row["SS Emp. (Euros 2026)"],
+                "workerSocial2026": row["SS Tra. (Euros 2026)"],
+                "irpf2026": row["IRPF (Euros 2026)"],
+                "netRealHistorical": row["Neto Real en su Año"],
+                "netReal2026": row["Neto Real en 2026"],
+                "monthlyPurchasingPowerDelta": row[
+                    "Variación Poder Adquisitivo Mensual vs 2026 (12 pagas)"
+                ],
+                "annualPurchasingPowerDelta": row["Pérdida/Ganancia Anual Poder Adq."],
+            }
+            for row in rows
+        ],
     })
     write_json(output_dir / "charts" / "net-vs-gross.json", {
         "schema": "auditoria-fiscal-chart-net-vs-gross-v1",
