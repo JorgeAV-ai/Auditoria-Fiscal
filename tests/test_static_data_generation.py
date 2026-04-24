@@ -1,0 +1,35 @@
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.generate_static_data import generate_static_data
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_generate_static_data_writes_manifest_and_year_file(tmp_path):
+    generate_static_data(
+        output_dir=tmp_path,
+        years=[2026],
+        salary_min=0,
+        salary_max=10,
+        generated_at="2026-04-24T00:00:00Z",
+    )
+
+    manifest = read_json(tmp_path / "manifest.json")
+    year = read_json(tmp_path / "years" / "2026.json")
+
+    assert manifest["schema"] == "auditoria-fiscal-manifest-v1"
+    assert manifest["years"] == [2026]
+    assert manifest["salaryRange"] == {"min": 0, "max": 10, "step": 1}
+    assert manifest["files"]["years"]["2026"] == "years/2026.json"
+    assert year["schema"] == "auditoria-fiscal-year-v1"
+    assert year["year"] == 2026
+    assert year["salaryMin"] == 0
+    assert year["salaryMax"] == 10
+    assert len(year["fields"]["salarioNeto"]) == 11
+    assert year["fields"]["salarioNeto"][10] > 0
