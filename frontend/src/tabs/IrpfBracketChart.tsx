@@ -22,13 +22,63 @@ function getSeriesColor(year: number, index: number) {
   return SERIES_COLORS[year] ?? SERIES_PALETTE[index % SERIES_PALETTE.length];
 }
 
-function getRateAtBase(series: IrpfStepSeries, base: number) {
+type IrpfSeriesGroup = {
+  id: string;
+  label: string;
+  years: number[];
+  points: IrpfStepSeries["points"];
+};
+
+function getGroupLabel(years: number[]) {
+  const firstYear = years[0];
+  const lastYear = years.at(-1);
+  return firstYear === lastYear ? String(firstYear) : `${firstYear}-${lastYear}`;
+}
+
+function getPointsSignature(points: IrpfStepSeries["points"]) {
+  return points.map((point) => `${point.base}:${point.rate}`).join("|");
+}
+
+function groupIrpfSeries(series: IrpfStepSeries[]): IrpfSeriesGroup[] {
+  return series.reduce<IrpfSeriesGroup[]>((groups, entry) => {
+    const previousGroup = groups.at(-1);
+    const signature = getPointsSignature(entry.points);
+
+    if (previousGroup && getPointsSignature(previousGroup.points) === signature) {
+      previousGroup.years.push(entry.year);
+      previousGroup.id = previousGroup.years.join("-");
+      previousGroup.label = getGroupLabel(previousGroup.years);
+      return groups;
+    }
+
+    return [
+      ...groups,
+      {
+        id: String(entry.year),
+        label: String(entry.year),
+        years: [entry.year],
+        points: entry.points,
+      },
+    ];
+  }, []);
+}
+
+function isKeyGroup(group: IrpfSeriesGroup) {
+  return group.years.some((year) => KEY_IRPF_YEARS.has(year));
+}
+
+function getGroupColor(group: IrpfSeriesGroup, index: number) {
+  const keyYear = group.years.find((year) => SERIES_COLORS[year]);
+  return keyYear ? SERIES_COLORS[keyYear] : getSeriesColor(group.years[0], index);
+}
+
+function getRateAtBase(series: Pick<IrpfStepSeries, "points">, base: number) {
   return [...series.points]
     .sort((left, right) => left.base - right.base)
     .reduce<number | undefined>((currentRate, point) => (point.base <= base ? point.rate : currentRate), undefined);
 }
 
-function buildChartRows(series: IrpfStepSeries[]) {
+function buildChartRows(series: IrpfSeriesGroup[]) {
   const bases = Array.from(new Set(series.flatMap((entry) => entry.points.map((point) => point.base)))).sort(
     (left, right) => left - right,
   );
@@ -38,7 +88,7 @@ function buildChartRows(series: IrpfStepSeries[]) {
     series.forEach((entry) => {
       const rate = getRateAtBase(entry, base);
       if (rate !== undefined) {
-        row[String(entry.year)] = rate;
+        row[entry.id] = rate;
       }
     });
     return row;
@@ -47,38 +97,39 @@ function buildChartRows(series: IrpfStepSeries[]) {
 
 export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
   const series = useMemo(() => buildIrpfStepSeries(rows), [rows]);
-  const allYears = useMemo(() => series.map((entry) => entry.year), [series]);
-  const [activeYears, setActiveYears] = useState(() => new Set(allYears));
-  const visibleSeries = series.filter((entry) => activeYears.has(entry.year));
-  const chartRows = buildChartRows(visibleSeries);
+  const groups = useMemo(() => groupIrpfSeries(series), [series]);
+  const allGroupIds = useMemo(() => groups.map((group) => group.id), [groups]);
+  const [activeGroupIds, setActiveGroupIds] = useState(() => new Set(allGroupIds));
+  const visibleGroups = groups.filter((group) => activeGroupIds.has(group.id));
+  const chartRows = buildChartRows(visibleGroups);
 
   useEffect(() => {
-    setActiveYears((currentYears) => {
-      const availableYears = new Set(allYears);
-      const nextYears = new Set([...currentYears].filter((year) => availableYears.has(year)));
+    setActiveGroupIds((currentIds) => {
+      const availableIds = new Set(allGroupIds);
+      const nextIds = new Set([...currentIds].filter((id) => availableIds.has(id)));
 
-      if (!nextYears.size) {
-        allYears.forEach((year) => nextYears.add(year));
+      if (!nextIds.size) {
+        allGroupIds.forEach((id) => nextIds.add(id));
       }
 
-      return nextYears;
+      return nextIds;
     });
-  }, [allYears]);
+  }, [allGroupIds]);
 
-  const toggleYear = (year: number) => {
-    setActiveYears((currentYears) => {
-      const nextYears = new Set(currentYears);
+  const toggleGroup = (groupId: string) => {
+    setActiveGroupIds((currentIds) => {
+      const nextIds = new Set(currentIds);
 
-      if (nextYears.has(year)) {
-        if (nextYears.size === 1) {
-          return currentYears;
+      if (nextIds.has(groupId)) {
+        if (nextIds.size === 1) {
+          return currentIds;
         }
-        nextYears.delete(year);
+        nextIds.delete(groupId);
       } else {
-        nextYears.add(year);
+        nextIds.add(groupId);
       }
 
-      return nextYears;
+      return nextIds;
     });
   };
 
@@ -90,28 +141,29 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
     <section className="irpf-chart-section" aria-labelledby="irpf-chart-heading">
       <h3 id="irpf-chart-heading">Mapa de tramos IRPF</h3>
       <p>
-        Comparativa escalonada de tipos marginales para todos los años disponibles. Usa la leyenda para activar
-        o desactivar ejercicios y aislar comparaciones; la tabla completa sigue debajo para auditoría.
+        Comparativa escalonada de tipos marginales agrupando años con la misma tabla IRPF. Usa la leyenda para
+        activar o desactivar grupos y aislar comparaciones; la tabla completa sigue debajo para auditoría.
       </p>
 
       <div className="irpf-year-legend" role="group" aria-label="Leyenda de años IRPF">
-        <span className="irpf-year-legend__label">Años en gráfico</span>
-        {series.map((entry, index) => {
-          const active = activeYears.has(entry.year);
-          const keyYear = KEY_IRPF_YEARS.has(entry.year);
+        <span className="irpf-year-legend__label">Grupos en gráfico</span>
+        {groups.map((group, index) => {
+          const active = activeGroupIds.has(group.id);
+          const keyYear = isKeyGroup(group);
           return (
             <button
               aria-pressed={active}
               className={`irpf-year-chip${active ? "" : " irpf-year-chip--muted"}${
                 keyYear ? " irpf-year-chip--key" : ""
               }`}
-              key={entry.year}
-              onClick={() => toggleYear(entry.year)}
-              style={{ "--series-color": getSeriesColor(entry.year, index) } as CSSProperties}
+              key={group.id}
+              onClick={() => toggleGroup(group.id)}
+              style={{ "--series-color": getGroupColor(group, index) } as CSSProperties}
               type="button"
             >
               <span className="irpf-year-chip__mark" aria-hidden="true" />
-              <span>{entry.year}</span>
+              <span>{group.label}</span>
+              {group.years.length > 1 ? <span className="irpf-year-chip__same">misma tabla</span> : null}
               {keyYear ? (
                 <span className="irpf-year-chip__key" aria-hidden="true">
                   clave
@@ -137,16 +189,16 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
               formatter={(value) => [`${Number(value).toLocaleString("es-ES")} %`, "Tipo marginal"]}
               labelFormatter={(label) => `Base ${Number(label).toLocaleString("es-ES")} €`}
             />
-            {visibleSeries.map((entry) => {
-              const index = series.findIndex((candidate) => candidate.year === entry.year);
-              const keyYear = KEY_IRPF_YEARS.has(entry.year);
+            {visibleGroups.map((group) => {
+              const index = groups.findIndex((candidate) => candidate.id === group.id);
+              const keyYear = isKeyGroup(group);
               return (
                 <Line
-                  key={entry.year}
-                  dataKey={String(entry.year)}
-                  name={String(entry.year)}
+                  key={group.id}
+                  dataKey={group.id}
+                  name={group.label}
                   type="stepAfter"
-                  stroke={getSeriesColor(entry.year, index)}
+                  stroke={getGroupColor(group, index)}
                   strokeWidth={keyYear ? 3.2 : 1.8}
                   strokeOpacity={keyYear ? 1 : 0.48}
                   dot={false}
@@ -166,9 +218,9 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {visibleSeries.map((entry) => (
-            <tr key={entry.year}>
-              <td>{entry.year}</td>
+          {visibleGroups.map((entry) => (
+            <tr key={entry.id}>
+              <td>{entry.label}</td>
               <td>
                 {entry.points
                   .map((point) => `${point.base.toLocaleString("es-ES")} euros al ${point.rate}%`)
