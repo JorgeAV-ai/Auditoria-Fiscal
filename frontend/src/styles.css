@@ -2,10 +2,119 @@
   color: #f4eedf;
   background: #10130f;
   font-family: "Aptos", "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+}
+
+.app-shell,
+main {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+.hero,
+main > header {
+  border: 1px solid rgba(244, 238, 223, 0.18);
+  border-radius: 28px 28px 12px 12px;
+  padding: 32px;
+  background:
+    linear-gradient(135deg, rgba(179, 118, 43, 0.18), transparent 42%),
+    #171b14;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.hero h1,
+main > header h1 {
+  max-width: 760px;
+  margin: 8px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.25rem, 8vw, 5.4rem);
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+}
+
+.hero p,
+main > header p {
+  max-width: 680px;
+  margin: 0;
+  color: #cabf9f;
+}
+
+.folder-tabs {
+  margin-top: 28px;
+}
+
+.folder-tabs [role="tablist"] {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 8px;
+}
+
+.folder-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  border: 1px solid rgba(244, 238, 223, 0.16);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 18px;
+  color: #d9cfb5;
+  background: #25271f;
+  font: inherit;
+  cursor: pointer;
+}
+
+.folder-tab:hover,
+.folder-tab:focus-visible {
+  color: #fff7df;
+  background: #303323;
+  outline: 2px solid #d79b43;
+  outline-offset: 2px;
+}
+
+.folder-tab[aria-selected="true"] {
+  position: relative;
+  z-index: 1;
+  color: #14160f;
+  background: #f4eedf;
+  transform: translateY(1px);
+}
+
+.tab-load-state {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  line-height: 1;
+  opacity: 0.78;
+}
+
+.tab-panel {
+  min-height: 240px;
+  border: 1px solid rgba(244, 238, 223, 0.22);
+  border-radius: 18px;
+  padding: 28px;
+  color: #16170f;
+  background: #f4eedf;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.loading-block,
+.tab-panel section[aria-live="polite"] {
+  margin-bottom: 20px;
+  border-left: 4px solid #b3762b;
+  padding: 14px 18px;
+  background: rgba(179, 118, 43, 0.12);
 }

@@ -89,4 +89,67 @@ describe("AuditTabs", () => {
       expect(screen.getByRole("tab", { name: /evolución cargado/i })).toBeInTheDocument();
     });
   });
+
+  it("updates selected tab and labelled panel after click", async () => {
+    const user = userEvent.setup();
+
+    render(<AuditTabs tabs={tabs} />);
+
+    const auditTab = screen.getByRole("tab", { name: /auditoría/i });
+    const evolutionTab = screen.getByRole("tab", { name: /evolución/i });
+
+    expect(auditTab).toHaveAttribute("aria-selected", "true");
+    expect(evolutionTab).toHaveAttribute("aria-selected", "false");
+
+    await user.click(evolutionTab);
+
+    expect(auditTab).toHaveAttribute("aria-selected", "false");
+    expect(evolutionTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", evolutionTab.id);
+  });
+
+  it("moves selection with ArrowRight and wraps with ArrowLeft", async () => {
+    const user = userEvent.setup();
+
+    render(<AuditTabs tabs={tabs} />);
+
+    const auditTab = screen.getByRole("tab", { name: /auditoría/i });
+    const evolutionTab = screen.getByRole("tab", { name: /evolución/i });
+
+    auditTab.focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(evolutionTab).toHaveFocus();
+    expect(evolutionTab).toHaveAttribute("aria-selected", "true");
+
+    await user.keyboard("{ArrowRight}");
+
+    expect(auditTab).toHaveFocus();
+    expect(auditTab).toHaveAttribute("aria-selected", "true");
+
+    await user.keyboard("{ArrowLeft}");
+
+    expect(evolutionTab).toHaveFocus();
+    expect(evolutionTab).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("moves selection to first and last tabs with Home and End", async () => {
+    const user = userEvent.setup();
+
+    render(<AuditTabs tabs={tabs} />);
+
+    const auditTab = screen.getByRole("tab", { name: /auditoría/i });
+    const evolutionTab = screen.getByRole("tab", { name: /evolución/i });
+
+    auditTab.focus();
+    await user.keyboard("{End}");
+
+    expect(evolutionTab).toHaveFocus();
+    expect(evolutionTab).toHaveAttribute("aria-selected", "true");
+
+    await user.keyboard("{Home}");
+
+    expect(auditTab).toHaveFocus();
+    expect(auditTab).toHaveAttribute("aria-selected", "true");
+  });
 });
