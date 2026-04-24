@@ -1,8 +1,20 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import DataTab from "./DataTab";
 import { loadControlData, loadManifest } from "../lib/dataClient";
+
+vi.mock("recharts", () => ({
+  CartesianGrid: () => null,
+  Legend: () => null,
+  Line: () => null,
+  LineChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Tooltip: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+}));
 
 vi.mock("../lib/dataClient", () => ({
   loadControlData: vi.fn(),
@@ -85,13 +97,13 @@ describe("DataTab", () => {
     render(<DataTab />);
 
     expect(await screen.findByRole("heading", { name: /control general/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /tramos irpf/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tramos IRPF" })).toBeInTheDocument();
 
     const controlTable = screen.getByRole("table", { name: /control general/i });
     expect(screen.getByRole("columnheader", { name: "Base Máx. Anual" })).toBeInTheDocument();
     expect(controlTable).toHaveTextContent("58.728");
 
-    const irpfTable = screen.getByRole("table", { name: /tramos irpf/i });
+    const irpfTable = screen.getByRole("table", { name: "Tramos IRPF" });
     expect(irpfTable).toHaveTextContent("35.200");
     expect(irpfTable).toHaveTextContent("30");
 
@@ -131,5 +143,44 @@ describe("DataTab", () => {
     expect(screen.getByText("+0,02 carga")).toHaveClass("delta-badge--negative");
     expect(screen.getByText("+2300,4 condicional")).toHaveClass("delta-badge--conditional");
     expect(screen.getByLabelText("+1876 mejora: mejora para trabajador")).toBeInTheDocument();
+  });
+
+  it("renders an IRPF step chart with an accessible year summary", async () => {
+    mockedLoadManifest.mockResolvedValue({
+      schema: "auditoria-fiscal-manifest-v1",
+      version: "1",
+      generatedAt: "2026-04-24T00:00:00Z",
+      years: [2026],
+      salaryRange: { min: 0, max: 100000, step: 1 },
+      files: {
+        summary: "summary.json",
+        years: {},
+        charts: {},
+        control: { general: "control/general.json", irpfTramos: "control/irpf-tramos.json" },
+      },
+    });
+    mockedLoadControlData
+      .mockResolvedValueOnce({ rows: [{ "Año": 2026, "SS Empleado %": 6.35 }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { "Año": 2012, "Nº Tramo": 1, "Hasta Base": 17707, "Tipo %": 24.75 },
+          { "Año": 2012, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 30 },
+          { "Año": 2018, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
+          { "Año": 2018, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 24 },
+          { "Año": 2026, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
+          { "Año": 2026, "Nº Tramo": 2, "Hasta Base": 20200, "Tipo %": 24 },
+          { "Año": 2026, "Nº Tramo": 3, "Hasta Base": "En adelante", "Tipo %": 30 },
+        ],
+      });
+
+    render(<DataTab />);
+
+    expect(await screen.findByRole("heading", { name: "Mapa de tramos IRPF" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Gráfica escalonada de tramos IRPF" })).toBeInTheDocument();
+
+    const summary = screen.getByRole("table", { name: "Resumen accesible de tramos IRPF" });
+    expect(within(summary).getByRole("cell", { name: "2012" })).toBeInTheDocument();
+    expect(within(summary).getByRole("cell", { name: "2018" })).toBeInTheDocument();
+    expect(within(summary).getByRole("cell", { name: "2026" })).toBeInTheDocument();
   });
 });

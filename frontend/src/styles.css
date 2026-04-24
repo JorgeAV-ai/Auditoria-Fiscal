@@ -745,6 +745,31 @@ main > header p {
   white-space: nowrap;
 }
 
+.irpf-chart-section {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.irpf-chart-section h3 {
+  margin: 0;
+  color: #2f2a1e;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.16rem;
+  letter-spacing: -0.025em;
+}
+
+.irpf-chart-section p {
+  max-width: 820px;
+  margin: 0;
+  color: #5a4e37;
+  line-height: 1.65;
+}
+
+.irpf-step-chart {
+  min-height: 320px;
+}
+
 .tab-document {
   display: grid;
   gap: 14px;

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingBlock } from "../components/LoadingBlock";
 import { loadControlData, loadManifest } from "../lib/dataClient";
 import { ControlGeneralTable } from "./ControlGeneralTable";
-import type { ControlRow } from "./dataTabModel";
+import { IrpfBracketChart } from "./IrpfBracketChart";
+import type { ControlRow, IrpfRow } from "./dataTabModel";
 
 type LoadStatus = "loading" | "success" | "error";
+type IrpfControlRow = ControlRow & IrpfRow;
 
-type ControlPayload = {
-  rows: ControlRow[];
+type ControlPayload<T extends ControlRow> = {
+  rows: T[];
 };
 
 function formatCell(value: string | number) {
@@ -20,7 +22,7 @@ function formatCell(value: string | number) {
 
 export default function DataTab() {
   const [generalRows, setGeneralRows] = useState<ControlRow[]>([]);
-  const [irpfRows, setIrpfRows] = useState<ControlRow[]>([]);
+  const [irpfRows, setIrpfRows] = useState<IrpfControlRow[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
   const mountedRef = useRef(false);
@@ -39,8 +41,8 @@ export default function DataTab() {
     loadManifest()
       .then((manifest) =>
         Promise.all([
-          loadControlData<ControlPayload>(manifest.files.control.general),
-          loadControlData<ControlPayload>(manifest.files.control.irpfTramos),
+          loadControlData<ControlPayload<ControlRow>>(manifest.files.control.general),
+          loadControlData<ControlPayload<IrpfControlRow>>(manifest.files.control.irpfTramos),
         ]),
       )
       .then(([generalPayload, irpfPayload]) => {
@@ -97,6 +99,7 @@ export default function DataTab() {
 
           <section className="dataset-section" aria-labelledby="irpf-tramos-heading">
             <h3 id="irpf-tramos-heading">Tramos IRPF</h3>
+            <IrpfBracketChart rows={irpfRows} />
             <ControlTable ariaLabel="Tramos IRPF" columns={irpfColumns} rows={irpfRows} />
           </section>
         </>
