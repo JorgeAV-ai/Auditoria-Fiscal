@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { DeltaImpact } from "./dataTabModel";
 import {
   buildControlGeneralRows,
   buildIrpfStepSeries,
+  buildNormativeFindings,
   getControlGeneralColumns,
   getDeltaImpact,
 } from "./dataTabModel";
@@ -70,5 +72,66 @@ describe("dataTabModel", () => {
     expect(series.map((entry) => entry.year)).toEqual([2012, 2018, 2026]);
     expect(series[0].points[0]).toEqual({ base: 0, rate: 24.75 });
     expect(series[2].points.at(-1)).toEqual({ base: 300000, rate: 30 });
+  });
+
+  it("builds latest-vs-previous normative findings", () => {
+    const findings = buildNormativeFindings([
+      {
+        "Año": 2025,
+        "MEI Empleado %": 0.13,
+        "Base Máx. Anual": 58914,
+        "Mín. Exento Retención": 15876,
+        "Art.20 Red. Máxima": 7302,
+      },
+      {
+        "Año": 2026,
+        "MEI Empleado %": 0.15,
+        "Base Máx. Anual": 61214.4,
+        "Mín. Exento Retención": 15876,
+        "Art.20 Red. Máxima": 7302,
+      },
+    ]);
+
+    expect(findings.map((finding) => finding.title)).toEqual([
+      "MEI trabajador",
+      "Base máxima anual",
+      "Mínimo exento retención",
+      "Art.20 Red. Máxima",
+    ]);
+    expect(findings[0]).toMatchObject({
+      currentYear: 2026,
+      previousYear: 2025,
+      currentValue: "0,15",
+      deltaLabel: "+0,02 carga",
+      impact: "negative" satisfies DeltaImpact,
+    });
+    expect(findings[1].impact).toBe("conditional");
+    expect(findings[1].description).toContain("por encima de la base anterior");
+    expect(findings[2].deltaLabel).toBe("sin cambio");
+  });
+
+  it("marks non-numeric latest or previous finding values as no evaluable", () => {
+    const findings = buildNormativeFindings([
+      {
+        "Año": 2017,
+        "Art.20 Red. Máxima": 3700,
+        "MEI Empleado %": 0,
+        "Base Máx. Anual": 45014.4,
+        "Mín. Exento Retención": 12000,
+      },
+      {
+        "Año": 2018,
+        "Art.20 Red. Máxima": "Transitorio",
+        "MEI Empleado %": 0,
+        "Base Máx. Anual": 45014.4,
+        "Mín. Exento Retención": 12643,
+      },
+    ]);
+
+    expect(findings.find((finding) => finding.title === "Art.20 Red. Máxima")).toMatchObject({
+      currentValue: "Transitorio",
+      deltaLabel: "no evaluable",
+      impact: "neutral" satisfies DeltaImpact,
+    });
   });
 });
