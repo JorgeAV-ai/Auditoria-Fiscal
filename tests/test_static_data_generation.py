@@ -72,3 +72,30 @@ def test_generate_static_data_script_invocation_writes_manifest(tmp_path):
     )
 
     assert (tmp_path / "manifest.json").exists()
+
+
+def test_generate_static_data_writes_control_and_chart_files(tmp_path):
+    generate_static_data(
+        output_dir=tmp_path,
+        years=[2025, 2026],
+        salary_min=0,
+        salary_max=5,
+        generated_at="2026-04-24T00:00:00Z",
+    )
+
+    general = read_json(tmp_path / "control" / "general.json")
+    tramos = read_json(tmp_path / "control" / "irpf-tramos.json")
+    inflation = read_json(tmp_path / "charts" / "inflation-power.json")
+    net_vs_gross = read_json(tmp_path / "charts" / "net-vs-gross.json")
+    burden = read_json(tmp_path / "charts" / "burden-breakdown.json")
+
+    assert general["schema"] == "auditoria-fiscal-control-general-v1"
+    assert tramos["schema"] == "auditoria-fiscal-control-irpf-tramos-v1"
+    assert any(row["Año"] == 2026 for row in general["rows"])
+    assert any(row["Año"] == 2026 for row in tramos["rows"])
+    assert inflation["schema"] == "auditoria-fiscal-chart-inflation-power-v1"
+    assert net_vs_gross["schema"] == "auditoria-fiscal-chart-net-vs-gross-v1"
+    assert burden["schema"] == "auditoria-fiscal-chart-burden-breakdown-v1"
+    assert len(inflation["rows"]) > 0
+    assert len(net_vs_gross["rows"]) > 0
+    assert len(burden["rows"]) > 0
