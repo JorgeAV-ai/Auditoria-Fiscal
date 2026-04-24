@@ -52,6 +52,22 @@ const yearData: YearData = {
   },
 };
 
+function createFetchMock(yearResponse: () => Promise<Response> | Response = () => new Response(JSON.stringify(yearData))) {
+  return vi.fn(async (url: string | URL | Request) => {
+    const requestUrl = String(url);
+
+    if (requestUrl.endsWith("/data/manifest.json")) {
+      return new Response(JSON.stringify(manifest));
+    }
+
+    if (requestUrl.endsWith("/data/years/2026.json")) {
+      return yearResponse();
+    }
+
+    return new Response("{}", { status: 404 });
+  });
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   clearDataCacheForTests();
@@ -59,19 +75,7 @@ afterEach(() => {
 
 describe("SalaryAuditPanel", () => {
   it("loads exact year data and audits a salary", async () => {
-    const fetchMock = vi.fn(async (url: string | URL | Request) => {
-      const requestUrl = String(url);
-
-      if (requestUrl.endsWith("/data/manifest.json")) {
-        return new Response(JSON.stringify(manifest));
-      }
-
-      if (requestUrl.endsWith("/data/years/2026.json")) {
-        return new Response(JSON.stringify(yearData));
-      }
-
-      return new Response("{}", { status: 404 });
-    });
+    const fetchMock = createFetchMock();
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
 
@@ -90,5 +94,64 @@ describe("SalaryAuditPanel", () => {
     expect(await screen.findByText("Neto anual")).toBeInTheDocument();
     expect(screen.getByText("9,40 €")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/data/years/2026.json"));
+  });
+
+  it("removes the previous audit result when validation fails", async () => {
+    vi.stubGlobal("fetch", createFetchMock());
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const salaryInput = await screen.findByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "11");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("El salario debe estar entre 0 y 10 euros.");
+    expect(screen.queryByText("Neto anual")).not.toBeInTheDocument();
+  });
+
+  it("disables the year, salary, and submit controls during an in-flight year fetch", async () => {
+    let resolveYear!: (response: Response) => void;
+    const yearRequest = new Promise<Response>((resolve) => {
+      resolveYear = resolve;
+    });
+    vi.stubGlobal("fetch", createFetchMock(() => yearRequest));
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const yearSelect = await screen.findByLabelText("Año fiscal");
+    const salaryInput = screen.getByLabelText("Salario bruto anual");
+    const submitButton = screen.getByRole("button", { name: "Auditar salario" });
+
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(submitButton);
+
+    expect(yearSelect).toBeDisabled();
+    expect(salaryInput).toBeDisabled();
+    expect(submitButton).toBeDisabled();
+
+    resolveYear(new Response(JSON.stringify(yearData)));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+  });
+
+  it("does not fetch year JSON before submit", async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SalaryAuditPanel />);
+
+    await screen.findByLabelText("Salario bruto anual");
+
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/data/years/2026.json"));
   });
 });

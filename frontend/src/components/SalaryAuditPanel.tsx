@@ -32,6 +32,7 @@ export function SalaryAuditPanel() {
   const yearCache = useRef(new Map<number, YearData>());
 
   const sortedYears = useMemo(() => [...(manifest?.years ?? [])].sort((a, b) => b - a), [manifest]);
+  const loadingYear = yearStatus === "loading";
 
   const fetchManifest = () => {
     setManifestStatus("loading");
@@ -82,6 +83,8 @@ export function SalaryAuditPanel() {
     if (!manifest || selectedYear === null) {
       return;
     }
+
+    setResult(null);
 
     const salary = validateSalary();
     if (salary === null) {
@@ -144,10 +147,11 @@ export function SalaryAuditPanel() {
         </p>
       </header>
 
-      <form className="salary-audit-form" onSubmit={handleSubmit}>
+      <form className="salary-audit-form" noValidate onSubmit={handleSubmit}>
         <label>
           Año fiscal
           <select
+            disabled={loadingYear}
             value={selectedYear}
             onChange={(event) => {
               setSelectedYear(Number(event.target.value));
@@ -172,19 +176,20 @@ export function SalaryAuditPanel() {
             max={manifest.salaryRange.max}
             step={manifest.salaryRange.step}
             type="number"
+            disabled={loadingYear}
             value={salaryInput}
             onChange={(event) => setSalaryInput(event.target.value)}
           />
         </label>
 
-        <button type="submit" disabled={yearStatus === "loading"}>
+        <button type="submit" disabled={loadingYear}>
           Auditar salario
         </button>
       </form>
 
       {validationError ? <p role="alert">{validationError}</p> : null}
 
-      {yearStatus === "loading" ? (
+      {loadingYear ? (
         <LoadingBlock title="Cargando año fiscal" message={`Recuperando datos exactos de ${selectedYear}.`} />
       ) : null}
 
