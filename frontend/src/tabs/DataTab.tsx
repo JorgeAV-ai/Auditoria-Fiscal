@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LoadingBlock } from "../components/LoadingBlock";
 import { loadControlData, loadManifest } from "../lib/dataClient";
 
 type ControlRow = Record<string, string | number>;
+type LoadStatus = "loading" | "success" | "error";
 
 type ControlPayload = {
   rows: ControlRow[];
@@ -18,39 +19,50 @@ function formatCell(value: string | number) {
 
 export default function DataTab() {
   const [rows, setRows] = useState<ControlRow[]>([]);
+  const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-
+  const loadRows = useCallback((isCancelled: () => boolean) => {
+    setStatus("loading");
     setError("");
+    setRows([]);
 
     loadManifest()
       .then((manifest) => loadControlData<ControlPayload>(manifest.files.control.general))
       .then((payload) => {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setRows(payload.rows);
+          setStatus("success");
         }
       })
       .catch((loadError) => {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los datos normativos.");
+          setStatus("error");
         }
       });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadRows(() => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadRows]);
 
   const columns = useMemo(() => Object.keys(rows[0] ?? {}), [rows]);
 
-  if (!rows.length && !error) {
+  const retryLoad = () => loadRows(() => false);
+
+  if (status === "loading") {
     return <LoadingBlock title="Cargando datos normativos" message="Estamos recuperando las tablas de control." />;
   }
 
-  if (error) {
-    return <LoadingBlock title="No se pudieron cargar los datos" message={error} />;
+  if (status === "error") {
+    return <LoadingBlock title="No se pudieron cargar los datos" message={error} onRetry={retryLoad} />;
   }
 
   return (
@@ -61,28 +73,32 @@ export default function DataTab() {
         <p>Tabla de control usada para contrastar mínimos, bases y porcentajes por ejercicio.</p>
       </header>
 
-      <div className="data-table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              {columns.map((column) => (
-                <th scope="col" key={column}>
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={`${row["Año"] ?? index}`}>
+      {rows.length ? (
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
                 {columns.map((column) => (
-                  <td key={column}>{formatCell(row[column])}</td>
+                  <th scope="col" key={column}>
+                    {column}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={`${row["Año"] ?? index}`}>
+                  {columns.map((column) => (
+                    <td key={column}>{formatCell(row[column])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p role="status">No hay datos normativos publicados.</p>
+      )}
     </section>
   );
 }

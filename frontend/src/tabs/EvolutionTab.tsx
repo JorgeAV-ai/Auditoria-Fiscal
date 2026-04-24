@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -20,6 +20,8 @@ type InflationPowerRow = {
 type InflationPowerPayload = {
   rows: InflationPowerRow[];
 };
+
+type LoadStatus = "loading" | "success" | "error";
 
 const REPRESENTATIVE_GROSS = 35000;
 
@@ -45,39 +47,49 @@ function getRepresentativeRows(rows: InflationPowerRow[]) {
 
 export default function EvolutionTab() {
   const [rows, setRows] = useState<InflationPowerRow[]>([]);
+  const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-
+  const loadRows = useCallback((isCancelled: () => boolean) => {
+    setStatus("loading");
     setError("");
+    setRows([]);
 
     loadManifest()
       .then((manifest) => loadChartData<InflationPowerPayload>(manifest.files.charts.inflationPower))
       .then((payload) => {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setRows(payload.rows);
+          setStatus("success");
         }
       })
       .catch((loadError) => {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setError(loadError instanceof Error ? loadError.message : "No se pudo cargar la evolución.");
+          setStatus("error");
         }
       });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadRows(() => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadRows]);
 
   const chartRows = useMemo(() => getRepresentativeRows(rows), [rows]);
+  const retryLoad = () => loadRows(() => false);
 
-  if (!rows.length && !error) {
+  if (status === "loading") {
     return <LoadingBlock title="Cargando evolución" message="Estamos recuperando la serie de inflación real." />;
   }
 
-  if (error) {
-    return <LoadingBlock title="No se pudo cargar la evolución" message={error} />;
+  if (status === "error") {
+    return <LoadingBlock title="No se pudo cargar la evolución" message={error} onRetry={retryLoad} />;
   }
 
   return (
@@ -90,20 +102,52 @@ export default function EvolutionTab() {
         </p>
       </header>
 
-      <div className="chart-frame" aria-label="Variación anual de poder adquisitivo">
-        <ResponsiveContainer width="100%" height={360}>
-          <BarChart data={chartRows} margin={{ top: 12, right: 20, bottom: 8, left: 8 }}>
-            <CartesianGrid strokeDasharray="4 4" vertical={false} />
-            <XAxis dataKey="year" />
-            <YAxis tickFormatter={(value) => `${value} €`} width={84} />
-            <Tooltip
-              formatter={(value) => [`${Number(value).toLocaleString("es-ES")} €`, "Delta anual"]}
-              labelFormatter={(label) => `Año ${label}`}
-            />
-            <Bar dataKey="annualPurchasingPowerDelta" fill="#8b4d18" radius={[8, 8, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      {chartRows.length ? (
+        <>
+          <div
+            className="chart-frame"
+            role="img"
+            aria-label="Gráfico de barras de variación anual de poder adquisitivo"
+            aria-describedby="inflation-power-summary"
+          >
+            <ResponsiveContainer width="100%" height={360}>
+              <BarChart data={chartRows} margin={{ top: 12, right: 20, bottom: 8, left: 8 }}>
+                <CartesianGrid strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="year" />
+                <YAxis tickFormatter={(value) => `${value} €`} width={84} />
+                <Tooltip
+                  formatter={(value) => [`${Number(value).toLocaleString("es-ES")} €`, "Delta anual"]}
+                  labelFormatter={(label) => `Año ${label}`}
+                />
+                <Bar dataKey="annualPurchasingPowerDelta" fill="#8b4d18" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <table
+            id="inflation-power-summary"
+            className="visually-hidden"
+            aria-label="Resumen accesible de inflación real"
+          >
+            <thead>
+              <tr>
+                <th scope="col">Año</th>
+                <th scope="col">Delta anual</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chartRows.map((row) => (
+                <tr key={row.year}>
+                  <td>{row.year}</td>
+                  <td>{`${row.annualPurchasingPowerDelta.toLocaleString("es-ES")} €`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p role="status">No hay serie de inflación publicada.</p>
+      )}
     </section>
   );
 }
