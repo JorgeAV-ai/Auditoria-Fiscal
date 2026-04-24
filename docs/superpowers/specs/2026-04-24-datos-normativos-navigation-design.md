@@ -26,6 +26,7 @@ Subtabs:
 - `Tramos IRPF`: IRPF step chart first, then full traceability table.
 
 The internal tabs are local to `Datos`; they do not trigger new network requests and do not affect the main lazy-loaded app tabs.
+`Resumen` is the default active subtab. Internal tabs do not show `Cargado` or `Sin cargar` status because all data is already loaded by the parent `Datos` tab.
 
 ### Resumen Findings
 
@@ -34,7 +35,7 @@ The `Resumen` subtab shows 3-4 findings generated from the latest available year
 Initial findings:
 
 - `MEI trabajador`: red/carga if `MEI Empleado %` increases, green/mejora if it decreases, neutral if unchanged.
-- `Base máxima anual`: amber/condicional when `Base Máx. Anual` changes, neutral if unchanged.
+- `Base máxima anual`: amber/condicional when `Base Máx. Anual` changes, neutral if unchanged. Its explanation must say that the impact is conditioned to salaries above the previous contribution cap.
 - `Mínimo exento retención`: green/mejora if `Mín. Exento Retención` increases, red/carga if it decreases, neutral if unchanged.
 - `Art.20 Red. Máxima`: green/mejora if it increases, red/carga if it decreases, neutral if unchanged.
 
@@ -45,6 +46,8 @@ Each finding includes:
 - Latest value.
 - Delta badge with semantic label.
 - One short explanatory sentence.
+
+If the latest or previous value is not numeric, the finding renders as `no evaluable` instead of `año base`.
 
 ### Tramos IRPF
 
