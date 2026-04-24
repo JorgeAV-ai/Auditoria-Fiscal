@@ -124,6 +124,12 @@ main > header p {
   gap: 24px;
 }
 
+.evolution-tab,
+.data-tab {
+  display: grid;
+  gap: 24px;
+}
+
 .salary-audit-panel > header h2 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
@@ -131,9 +137,73 @@ main > header p {
   letter-spacing: -0.04em;
 }
 
+.evolution-tab > header h2,
+.data-tab > header h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  letter-spacing: -0.04em;
+}
+
 .salary-audit-panel > header p {
   max-width: 720px;
   color: #5a533f;
+}
+
+.evolution-tab > header p,
+.data-tab > header p {
+  max-width: 760px;
+  color: #5a533f;
+}
+
+.chart-frame,
+.data-table-wrap {
+  border: 1px solid rgba(22, 23, 15, 0.14);
+  border-radius: 18px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48);
+}
+
+.chart-frame {
+  min-height: 360px;
+  padding: 18px;
+}
+
+.data-table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th,
+.data-table td {
+  border-bottom: 1px solid rgba(22, 23, 15, 0.12);
+  padding: 12px 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: #fffaf0;
+}
+
+.data-table th {
+  color: #4d4737;
+  background: rgba(179, 118, 43, 0.12);
+  font-weight: 800;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(179, 118, 43, 0.08);
 }
 
 .salary-audit-form {

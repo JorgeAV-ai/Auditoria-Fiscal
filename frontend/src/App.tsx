@@ -1,6 +1,41 @@
+import { type ReactNode, lazy, Suspense } from "react";
 import { AppShell } from "./components/AppShell";
 import { AuditTabs, type AuditTab } from "./components/AuditTabs";
+import { LoadingBlock } from "./components/LoadingBlock";
 import { SalaryAuditPanel } from "./components/SalaryAuditPanel";
+import { loadChartData, loadControlData, loadManifest } from "./lib/dataClient";
+
+const EvolutionTab = lazy(() => import("./tabs/EvolutionTab"));
+const DataTab = lazy(() => import("./tabs/DataTab"));
+
+type RowsPayload = {
+  rows: unknown[];
+};
+
+function LazyPanel({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <LoadingBlock
+          title="Preparando carpeta"
+          message="Estamos cargando esta sección del expediente."
+        />
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+async function preloadEvolutionTab() {
+  const [manifest] = await Promise.all([loadManifest(), import("./tabs/EvolutionTab")]);
+  await loadChartData<RowsPayload>(manifest.files.charts.inflationPower);
+}
+
+async function preloadDataTab() {
+  const [manifest] = await Promise.all([loadManifest(), import("./tabs/DataTab")]);
+  await loadControlData<RowsPayload>(manifest.files.control.general);
+}
 
 const tabs: AuditTab[] = [
   {
@@ -11,12 +46,22 @@ const tabs: AuditTab[] = [
   {
     id: "evolucion",
     label: "Evolución",
-    content: <p>Serie temporal pendiente de conectar con los cálculos consolidados.</p>,
+    content: (
+      <LazyPanel>
+        <EvolutionTab />
+      </LazyPanel>
+    ),
+    preload: preloadEvolutionTab,
   },
   {
     id: "datos",
     label: "Datos",
-    content: <p>Tabla de datos base pendiente de integración.</p>,
+    content: (
+      <LazyPanel>
+        <DataTab />
+      </LazyPanel>
+    ),
+    preload: preloadDataTab,
   },
   {
     id: "metodologia",

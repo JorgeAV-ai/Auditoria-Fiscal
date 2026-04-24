@@ -49,6 +49,14 @@ export function loadYearData(path: string) {
   return fetchJson<YearData>(path);
 }
 
+export function loadChartData<T>(path: string) {
+  return fetchJson<T>(path);
+}
+
+export function loadControlData<T>(path: string) {
+  return fetchJson<T>(path);
+}
+
 export function getYearAuditRow(data: YearData, salary: number): AuditRow {
   if (!Number.isInteger(salary)) {
     throw new Error(`El salario debe ser un número entero de euros: ${salary}`);
