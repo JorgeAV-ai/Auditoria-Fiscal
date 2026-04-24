@@ -221,7 +221,7 @@ function DatasetTraceability({
   selectedYear: number;
 }) {
   const yearPath = manifest.files.years[String(selectedYear)] ?? "No publicado";
-  const version = manifest.version.trim();
+  const version = typeof manifest.version === "string" ? manifest.version.trim() : "";
 
   return (
     <section className="dataset-provenance" aria-labelledby="dataset-provenance-heading">

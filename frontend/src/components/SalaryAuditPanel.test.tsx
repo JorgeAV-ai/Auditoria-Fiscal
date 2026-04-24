@@ -148,6 +148,43 @@ describe("SalaryAuditPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Falta la versión del dataset.");
   });
 
+  it("warns when the manifest omits the dataset version", async () => {
+    const manifestWithoutVersion: Omit<Manifest, "version"> = {
+      schema: manifest.schema,
+      generatedAt: manifest.generatedAt,
+      years: manifest.years,
+      salaryRange: manifest.salaryRange,
+      files: manifest.files,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL | Request) => {
+        const requestUrl = String(url);
+
+        if (requestUrl.endsWith("/data/manifest.json")) {
+          return new Response(JSON.stringify(manifestWithoutVersion));
+        }
+
+        if (requestUrl.endsWith("/data/years/2026.json")) {
+          return new Response(JSON.stringify(yearData));
+        }
+
+        return new Response("{}", { status: 404 });
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<SalaryAuditPanel />);
+
+    const salaryInput = await screen.findByLabelText("Salario bruto anual");
+    await user.clear(salaryInput);
+    await user.type(salaryInput, "10");
+    await user.click(screen.getByRole("button", { name: "Auditar salario" }));
+
+    expect(await screen.findByText("Neto anual")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Falta la versión del dataset.");
+  });
+
   it("rejects blank salary input instead of auditing zero", async () => {
     const fetchMock = createFetchMock();
     vi.stubGlobal("fetch", fetchMock);
