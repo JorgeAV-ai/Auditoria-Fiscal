@@ -67,11 +67,38 @@ describe("dataClient", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("evicts failed requests from the cache so the next load can retry", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(new Response("{}", { status: 500 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({
+          schema: "auditoria-fiscal-manifest-v1",
+          version: "1",
+          generatedAt: "2026-04-24T00:00:00Z",
+          years: [2026],
+          salaryRange: { min: 0, max: 10, step: 1 },
+          files: { summary: "summary.json", years: { "2026": "years/2026.json" }, charts: {}, control: {} },
+        }))),
+    );
+
+    await expect(loadManifest()).rejects.toThrow("No se pudo cargar manifest.json");
+
+    const manifest = await loadManifest();
+
+    expect(manifest.years).toEqual([2026]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("decodes exact salary row from cents", () => {
     const row = getYearAuditRow(yearPayload, 2);
 
     expect(row.salary).toBe(2);
     expect(row.salarioNeto).toBe(1.88);
     expect(row.costeLaboral).toBe(2.62);
+  });
+
+  it("rejects decimal salaries before decoding annual rows", () => {
+    expect(() => getYearAuditRow(yearPayload, 2.5)).toThrow(/entero/);
   });
 });

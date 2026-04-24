@@ -13,15 +13,18 @@ function dataUrl(path: string) {
 function fetchJson<T>(path: string): Promise<T> {
   const url = dataUrl(path);
   if (!cache.has(url)) {
-    cache.set(
-      url,
-      fetch(url).then((response) => {
+    const request = fetch(url)
+      .then((response) => {
         if (!response.ok) {
           throw new Error(`No se pudo cargar ${path}`);
         }
         return response.json() as Promise<T>;
-      }),
-    );
+      })
+      .catch((error) => {
+        cache.delete(url);
+        throw error;
+      });
+    cache.set(url, request);
   }
   return cache.get(url) as Promise<T>;
 }
@@ -47,6 +50,9 @@ export function loadYearData(path: string) {
 }
 
 export function getYearAuditRow(data: YearData, salary: number): AuditRow {
+  if (!Number.isInteger(salary)) {
+    throw new Error(`El salario debe ser un número entero de euros: ${salary}`);
+  }
   if (salary < data.salaryMin || salary > data.salaryMax) {
     throw new Error(`Salario fuera de rango: ${salary}`);
   }
