@@ -946,6 +946,76 @@ main > header p {
   line-height: 1.65;
 }
 
+.irpf-year-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid rgba(42, 23, 22, 0.12);
+  border-radius: 16px;
+  padding: 10px;
+  background: rgba(255, 250, 240, 0.78);
+}
+
+.irpf-year-legend__label {
+  margin-right: 4px;
+  color: #74684d;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.irpf-year-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--series-color) 62%, transparent);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #2f2a1e;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 248, 232, 0.72)),
+    color-mix(in srgb, var(--series-color) 13%, #fffaf0);
+  box-shadow: inset 0 -1px 0 rgba(42, 23, 22, 0.08);
+  cursor: pointer;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 0.86rem;
+  font-weight: 900;
+  transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+
+.irpf-year-chip:hover,
+.irpf-year-chip:focus-visible {
+  border-color: var(--series-color);
+  transform: translateY(-1px);
+}
+
+.irpf-year-chip[aria-pressed="false"] {
+  opacity: 0.42;
+}
+
+.irpf-year-chip--key {
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--series-color) 12%, transparent);
+}
+
+.irpf-year-chip__mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--series-color);
+}
+
+.irpf-year-chip__key {
+  border-left: 1px solid rgba(42, 23, 22, 0.18);
+  padding-left: 7px;
+  color: #7a6b4c;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .irpf-step-chart {
   min-height: 320px;
 }

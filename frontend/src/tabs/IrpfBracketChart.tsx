@@ -1,6 +1,5 @@
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -8,13 +7,20 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { buildIrpfStepSeries, type IrpfRow, type IrpfStepSeries } from "./dataTabModel";
 
+const KEY_IRPF_YEARS = new Set([2012, 2018, 2026]);
 const SERIES_COLORS: Record<number, string> = {
   2012: "#8d2525",
   2018: "#744f12",
   2026: "#285c2b",
 };
+const SERIES_PALETTE = ["#365b7a", "#6a4c93", "#2d6a4f", "#a45a2a", "#4a5759", "#99582a", "#386641"];
+
+function getSeriesColor(year: number, index: number) {
+  return SERIES_COLORS[year] ?? SERIES_PALETTE[index % SERIES_PALETTE.length];
+}
 
 function getRateAtBase(series: IrpfStepSeries, base: number) {
   return [...series.points]
@@ -40,8 +46,41 @@ function buildChartRows(series: IrpfStepSeries[]) {
 }
 
 export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
-  const series = buildIrpfStepSeries(rows);
-  const chartRows = buildChartRows(series);
+  const series = useMemo(() => buildIrpfStepSeries(rows), [rows]);
+  const allYears = useMemo(() => series.map((entry) => entry.year), [series]);
+  const [activeYears, setActiveYears] = useState(() => new Set(allYears));
+  const visibleSeries = series.filter((entry) => activeYears.has(entry.year));
+  const chartRows = buildChartRows(visibleSeries);
+
+  useEffect(() => {
+    setActiveYears((currentYears) => {
+      const availableYears = new Set(allYears);
+      const nextYears = new Set([...currentYears].filter((year) => availableYears.has(year)));
+
+      if (!nextYears.size) {
+        allYears.forEach((year) => nextYears.add(year));
+      }
+
+      return nextYears;
+    });
+  }, [allYears]);
+
+  const toggleYear = (year: number) => {
+    setActiveYears((currentYears) => {
+      const nextYears = new Set(currentYears);
+
+      if (nextYears.has(year)) {
+        if (nextYears.size === 1) {
+          return currentYears;
+        }
+        nextYears.delete(year);
+      } else {
+        nextYears.add(year);
+      }
+
+      return nextYears;
+    });
+  };
 
   if (!series.length) {
     return <p role="status">No hay tramos IRPF suficientes para construir la gráfica.</p>;
@@ -51,8 +90,37 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
     <section className="irpf-chart-section" aria-labelledby="irpf-chart-heading">
       <h3 id="irpf-chart-heading">Mapa de tramos IRPF</h3>
       <p>
-        Comparativa escalonada de tipos marginales para 2012, 2018 y 2026. La tabla completa sigue debajo para auditoría.
+        Comparativa escalonada de tipos marginales para todos los años disponibles. Usa la leyenda para activar
+        o desactivar ejercicios y aislar comparaciones; la tabla completa sigue debajo para auditoría.
       </p>
+
+      <div className="irpf-year-legend" role="group" aria-label="Leyenda de años IRPF">
+        <span className="irpf-year-legend__label">Años en gráfico</span>
+        {series.map((entry, index) => {
+          const active = activeYears.has(entry.year);
+          const keyYear = KEY_IRPF_YEARS.has(entry.year);
+          return (
+            <button
+              aria-pressed={active}
+              className={`irpf-year-chip${active ? "" : " irpf-year-chip--muted"}${
+                keyYear ? " irpf-year-chip--key" : ""
+              }`}
+              key={entry.year}
+              onClick={() => toggleYear(entry.year)}
+              style={{ "--series-color": getSeriesColor(entry.year, index) } as CSSProperties}
+              type="button"
+            >
+              <span className="irpf-year-chip__mark" aria-hidden="true" />
+              <span>{entry.year}</span>
+              {keyYear ? (
+                <span className="irpf-year-chip__key" aria-hidden="true">
+                  clave
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
 
       <div
         className="chart-frame irpf-step-chart"
@@ -69,19 +137,23 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
               formatter={(value) => [`${Number(value).toLocaleString("es-ES")} %`, "Tipo marginal"]}
               labelFormatter={(label) => `Base ${Number(label).toLocaleString("es-ES")} €`}
             />
-            <Legend />
-            {series.map((entry) => (
-              <Line
-                key={entry.year}
-                dataKey={String(entry.year)}
-                name={String(entry.year)}
-                type="stepAfter"
-                stroke={SERIES_COLORS[entry.year] ?? "#4d4737"}
-                strokeWidth={3}
-                dot={false}
-                connectNulls
-              />
-            ))}
+            {visibleSeries.map((entry) => {
+              const index = series.findIndex((candidate) => candidate.year === entry.year);
+              const keyYear = KEY_IRPF_YEARS.has(entry.year);
+              return (
+                <Line
+                  key={entry.year}
+                  dataKey={String(entry.year)}
+                  name={String(entry.year)}
+                  type="stepAfter"
+                  stroke={getSeriesColor(entry.year, index)}
+                  strokeWidth={keyYear ? 3.2 : 1.8}
+                  strokeOpacity={keyYear ? 1 : 0.48}
+                  dot={false}
+                  connectNulls
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -94,7 +166,7 @@ export function IrpfBracketChart({ rows }: { rows: IrpfRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {series.map((entry) => (
+          {visibleSeries.map((entry) => (
             <tr key={entry.year}>
               <td>{entry.year}</td>
               <td>

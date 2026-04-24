@@ -38,6 +38,8 @@ const controlRows = [
 const irpfRows = [
   { "Año": 2012, "Nº Tramo": 1, "Hasta Base": 17707, "Tipo %": 24.75 },
   { "Año": 2012, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 30 },
+  { "Año": 2015, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 20 },
+  { "Año": 2015, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 25 },
   { "Año": 2018, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
   { "Año": 2018, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 24 },
   { "Año": 2026, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
@@ -67,11 +69,11 @@ describe("dataTabModel", () => {
     expect(rows[2].cells["Base Máx. Anual"].delta?.impact).toBe("conditional");
   });
 
-  it("builds default IRPF step series for 2012, 2018, and 2026", () => {
+  it("builds default IRPF step series for every available year", () => {
     const series = buildIrpfStepSeries(irpfRows);
-    expect(series.map((entry) => entry.year)).toEqual([2012, 2018, 2026]);
+    expect(series.map((entry) => entry.year)).toEqual([2012, 2015, 2018, 2026]);
     expect(series[0].points[0]).toEqual({ base: 0, rate: 24.75 });
-    expect(series[2].points.at(-1)).toEqual({ base: 300000, rate: 30 });
+    expect(series[3].points.at(-1)).toEqual({ base: 300000, rate: 30 });
   });
 
   it("builds latest-vs-previous normative findings", () => {

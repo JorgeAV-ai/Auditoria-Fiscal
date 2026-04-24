@@ -9,7 +9,7 @@ import { loadControlData, loadManifest } from "../lib/dataClient";
 vi.mock("recharts", () => ({
   CartesianGrid: () => null,
   Legend: () => null,
-  Line: () => null,
+  Line: ({ name }: { name: string }) => <span data-testid={`irpf-line-${name}`} />,
   LineChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Tooltip: () => null,
@@ -214,6 +214,8 @@ describe("DataTab", () => {
         rows: [
           { "Año": 2012, "Nº Tramo": 1, "Hasta Base": 17707, "Tipo %": 24.75 },
           { "Año": 2012, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 30 },
+          { "Año": 2015, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 20 },
+          { "Año": 2015, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 25 },
           { "Año": 2018, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
           { "Año": 2018, "Nº Tramo": 2, "Hasta Base": "En adelante", "Tipo %": 24 },
           { "Año": 2026, "Nº Tramo": 1, "Hasta Base": 12450, "Tipo %": 19 },
@@ -231,8 +233,19 @@ describe("DataTab", () => {
 
     const summary = screen.getByRole("table", { name: "Resumen accesible de tramos IRPF" });
     expect(within(summary).getByRole("cell", { name: "2012" })).toBeInTheDocument();
+    expect(within(summary).getByRole("cell", { name: "2015" })).toBeInTheDocument();
     expect(within(summary).getByRole("cell", { name: "2018" })).toBeInTheDocument();
     expect(within(summary).getByRole("cell", { name: "2026" })).toBeInTheDocument();
+
+    const year2015 = screen.getByRole("button", { name: "2015" });
+    expect(year2015).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("irpf-line-2015")).toBeInTheDocument();
+
+    await user.click(year2015);
+
+    expect(year2015).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId("irpf-line-2015")).not.toBeInTheDocument();
+    expect(within(summary).queryByRole("cell", { name: "2015" })).not.toBeInTheDocument();
 
     const irpfTable = screen.getByRole("table", { name: "Tramos IRPF" });
     expect(chart.compareDocumentPosition(irpfTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

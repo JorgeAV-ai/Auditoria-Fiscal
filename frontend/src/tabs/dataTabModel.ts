@@ -39,7 +39,6 @@ const DIRECT_IMPROVEMENT_FIELDS = new Set([
 const DIRECT_BURDEN_FIELDS = new Set(["SS Empleado %", "MEI Empleado %"]);
 const CONDITIONAL_FIELDS = new Set(["Base Máx. Anual", "SS Empleador %", "MEI Empleador %"]);
 
-const DEFAULT_IRPF_YEARS = [2012, 2018, 2026];
 const OPEN_ENDED_BASE = 300000;
 
 function isNumber(value: string | number | undefined): value is number {
@@ -226,7 +225,11 @@ export function buildNormativeFindings(rows: ControlRow[]): NormativeFinding[] {
   });
 }
 
-export function buildIrpfStepSeries(rows: IrpfRow[], years = DEFAULT_IRPF_YEARS): IrpfStepSeries[] {
+function getAvailableIrpfYears(rows: IrpfRow[]) {
+  return Array.from(new Set(rows.map((row) => row["Año"]))).sort((left, right) => left - right);
+}
+
+export function buildIrpfStepSeries(rows: IrpfRow[], years = getAvailableIrpfYears(rows)): IrpfStepSeries[] {
   const availableYears = new Set(rows.map((row) => row["Año"]));
 
   return years
