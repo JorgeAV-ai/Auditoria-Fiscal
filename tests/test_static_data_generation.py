@@ -99,3 +99,20 @@ def test_generate_static_data_writes_control_and_chart_files(tmp_path):
     assert len(inflation["rows"]) > 0
     assert len(net_vs_gross["rows"]) > 0
     assert len(burden["rows"]) > 0
+
+
+def test_one_full_year_contains_100001_salary_positions(tmp_path):
+    generate_static_data(
+        output_dir=tmp_path,
+        years=[2026],
+        salary_min=0,
+        salary_max=100000,
+        generated_at="2026-04-24T00:00:00Z",
+    )
+
+    year = read_json(tmp_path / "years" / "2026.json")
+
+    assert year["salaryMin"] == 0
+    assert year["salaryMax"] == 100000
+    for field_name, values in year["fields"].items():
+        assert len(values) == 100001, field_name
