@@ -1,6 +1,5 @@
 import argparse
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 from Calculo_Salario_IRPF import (
@@ -10,6 +9,8 @@ from Calculo_Salario_IRPF import (
     generar_hojas_control,
 )
 
+
+DEFAULT_GENERATED_AT = "2026-04-24T00:00:00Z"
 
 YEAR_FIELDS = {
     "cotizacionEmpresa": "cotizacion_empresa",
@@ -146,7 +147,7 @@ def generate_chart_files(output_dir):
 def generate_static_data(output_dir, years, salary_min, salary_max, generated_at=None):
     output_dir = Path(output_dir)
     years = [int(year) for year in years]
-    generated_at = generated_at or datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    generated_at = generated_at or DEFAULT_GENERATED_AT
 
     write_json(output_dir / "manifest.json", build_manifest(years, salary_min, salary_max, generated_at))
     write_json(output_dir / "summary.json", build_summary(years, generated_at))
@@ -164,6 +165,7 @@ def parse_args():
     parser.add_argument("--salary-min", type=int, default=0)
     parser.add_argument("--salary-max", type=int, default=100000)
     parser.add_argument("--years", nargs="+", type=int, default=list(range(2012, 2027)))
+    parser.add_argument("--generated-at", default=DEFAULT_GENERATED_AT)
     return parser.parse_args()
 
 
@@ -174,6 +176,7 @@ def main():
         years=args.years,
         salary_min=args.salary_min,
         salary_max=args.salary_max,
+        generated_at=args.generated_at,
     )
 
 

@@ -33,3 +33,19 @@ def test_generate_static_data_writes_manifest_and_year_file(tmp_path):
     assert year["salaryMax"] == 10
     assert len(year["fields"]["salarioNeto"]) == 11
     assert year["fields"]["salarioNeto"][10] > 0
+
+
+def test_generate_static_data_defaults_are_deterministic(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    kwargs = {
+        "years": [2026],
+        "salary_min": 0,
+        "salary_max": 10,
+    }
+
+    generate_static_data(output_dir=first, **kwargs)
+    generate_static_data(output_dir=second, **kwargs)
+
+    assert read_json(first / "manifest.json") == read_json(second / "manifest.json")
+    assert read_json(first / "summary.json") == read_json(second / "summary.json")
