@@ -25,20 +25,21 @@ A diferencia de las calculadoras de sueldo neto convencionales, este script **ge
    ```bash
    git clone [https://github.com/TU-USUARIO/calculadora-nominas-espana.git](https://github.com/TU-USUARIO/calculadora-nominas-espana.git)
    cd calculadora-nominas-espana
-   Instala las dependencias necesarias:
-Asegúrate de tener Python instalado. Las librerías requeridas son pandas, numpy y openpyxl.
+   ```
+
 Instala las dependencias necesarias:
 Asegúrate de tener Python instalado. Las librerías requeridas son pandas, numpy y openpyxl.
 
-Bash
+```bash
 pip install -r requirements.txt
+```
 
 ## Generación de datos estáticos para el frontend
 
 El frontend no usa backend. Los cálculos se generan previamente desde Python y se publican como JSON estático:
 
 ```bash
-python scripts/generate_static_data.py --output frontend/public/data --salary-min 0 --salary-max 100000
+python3 scripts/generate_static_data.py --output frontend/public/data --salary-min 0 --salary-max 100000
 ```
 
 Los ficheros generados incluyen:
