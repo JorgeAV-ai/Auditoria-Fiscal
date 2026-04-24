@@ -50,6 +50,19 @@ Los ficheros generados incluyen:
 - `charts/*.json`: datasets agregados para gráficos.
 - `control/*.json`: tablas normativas para auditoría y metodología.
 
+## Frontend estático
+
+El frontend vive en `frontend/` y no necesita backend:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run preview
+```
+
+La app consume los JSON generados en `frontend/public/data`. Las pestañas cargan datos bajo demanda para evitar descargar todos los años y gráficos en la carga inicial.
+
 Ejecuta el script:
 
 Bash
