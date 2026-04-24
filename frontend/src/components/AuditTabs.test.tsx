@@ -71,10 +71,11 @@ describe("AuditTabs", () => {
 
   it("applies folder tab scroll snapping to the scroll container", () => {
     const scrollRule = styles.match(/\.folder-tabs__scroll\s*{[^}]*}/)?.[0] ?? "";
-    const tablistRule = styles.match(/\.folder-tabs \[role="tablist"\]\s*{[^}]*}/)?.[0] ?? "";
+    const topLevelTablistRule = styles.match(/\.folder-tabs__scroll > \[role="tablist"\]\s*{[^}]*}/)?.[0] ?? "";
 
     expect(scrollRule).toContain("scroll-snap-type: x proximity;");
-    expect(tablistRule).not.toContain("scroll-snap-type");
+    expect(topLevelTablistRule).toContain("min-width: max-content;");
+    expect(styles).not.toMatch(/\.folder-tabs \[role="tablist"\]/);
   });
 
   it("shows visible load states from unloaded to loading to loaded", async () => {

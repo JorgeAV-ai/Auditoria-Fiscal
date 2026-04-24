@@ -229,7 +229,7 @@ main > header p {
   background: linear-gradient(270deg, rgba(7, 12, 8, 0.94), rgba(7, 12, 8, 0));
 }
 
-.folder-tabs [role="tablist"] {
+.folder-tabs__scroll > [role="tablist"] {
   display: flex;
   align-items: flex-end;
   flex: 0 0 auto;
@@ -1059,7 +1059,7 @@ main > header p {
     opacity: 0.55;
   }
 
-  .folder-tabs [role="tablist"] {
+  .folder-tabs__scroll > [role="tablist"] {
     padding-inline: 2px;
   }
 
